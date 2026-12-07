@@ -358,8 +358,12 @@ function renderOv(){const r=S.route,b=r.b?book(r.b):null;let h='';
  else if(S.ov==='info'){const ko=r.lang==='ko';h=`<div class=scrim data-a=closeOvR></div><div class=sheet><div class=hdl></div><div class=dtitle>${ko?'한글판 정보':'원서 정보'}</div><div class=dprev id=dprev>${ko?myCover(b):coverHTML(b)}</div>
   <div class=fl>표지</div><div class=sw>${CV.map(c=>`<button class="swc ${(ko?b.my.color:b.cover.color)===c&&!(ko?b.my.img:b.cover.img)?'on':''}" style="background:${c}" data-a=setCov data-c="${c}"></button>`).join('')}<button class=pl data-a=infoAlbum style="padding:5px 12px;font-size:12px">앨범에서 선택</button></div>
   ${ko?`<div class=fl>한글 제목</div><input class=in data-g=title value="${esc(b.my.title)}" placeholder="내 책 제목"><div class=fl>옮긴이</div><input class=in data-g=tr value="${esc(b.my.tr)}">`:`<div class=fl>제목</div><input class=in data-g=title value="${esc(b.title)}"><div class=fl>저자</div><input class=in data-g=author value="${esc(b.author)}"><div class=fl>출판사</div><input class=in data-g=pub value="${esc(b.pub)}">`}
-  <button class=cta data-a=closeOvR>완료</button></div>`;}
- OV.innerHTML=h;}
+  <button class=cta data-a=closeOvR>완료</button><button class=delb data-a=delAsk>이 책 삭제</button></div>`;}
+ else if(S.ov==='delc'){const nc=S.cards.filter(c=>c.bookId===b.id).length,ns=b.scraps.length,nm=Object.values(b.notes).filter(x=>(x||'').trim()).length;
+  h=`<div class=scrim data-a=closeOvR></div><div class=dlg><div class=dtitle>‘${esc(b.title)}’을 삭제할까?</div><div class=fnote>원서와 한글판, 단어 ${nc}개 · 스크랩 ${ns}개 · 메모 ${nm}개가 함께 지워지고 되돌릴 수 없어.</div><div class=dbtn><button data-a=delNo>취소</button><button class=dred data-a=delYes>삭제</button></div></div>`;}
+ const _p=OV.querySelector('.sheet,.wpop'),_st=_p?_p.scrollTop:0,_same=S._lastOv===S.ov&&S._lastSh===S.sheet;
+ OV.innerHTML=h;S._lastOv=S.ov;S._lastSh=S.sheet;
+ if(_same&&_st){const n=OV.querySelector('.sheet,.wpop');if(n)n.scrollTop=_st;}}
 
 // ---------- 읽기 동작 ----------
 function updBar(b){const c=curCh(b),i=b.chs.findIndex(x=>x.n===c);const pi=$('#pidx');if($('#hch'))$('#hch').textContent='#'+c;if(pi)pi.textContent=`#${c} · ${i+1}/${b.chs.length}`;}
@@ -524,13 +528,16 @@ const A={
   S.sheet=sh;S.shH=null;S.ov='sheet';renderOv();const sc=OV.querySelector('.sheet');if(sc)sc.scrollTop=0;
   resolveEntry(sh).then(()=>fillKo(sh.entry)).then(()=>{sh.loading=false;if(S.sheet===sh)renderOv();});},
  synBack:()=>{const st=S.shStack||[];if(!st.length){closeOv();return;}S.sheet=st.pop();S.ov='sheet';renderOv();},
+ delAsk:()=>{S.ov='delc';renderOv();},
+ delNo:()=>{S.ov='info';renderOv();},
+ delYes:()=>{const id=S.route.b;S.books=S.books.filter(x=>x.id!==id);S.cards=S.cards.filter(c=>c.bookId!==id);closeOv(true);S.hist=[];go({n:'shelf'});S.hist=[];toast('책을 삭제했어');saveSoon();},
  toSheet:()=>{S.shH=null;S.ov='sheet';renderOv();},
  toCard:t=>{const id=t.dataset.c;closeOv(true);go({n:'card',c:id});},
  closeOv:()=>closeOv(),closeOvR:()=>{closeOv(true);render();},
  save:()=>{if(S.lp){S.lp=false;return;}saveCard(S.sheet,false);renderOv();if(['read','omWork'].includes(S.route.n)){const ov=S.ov,sh=S.sheet,ps=S.popStyle;keep=null;const box=$('#rb'),st=box&&box.scrollTop;render();if(box)$('#rb').scrollTop=st;S.ov=ov;S.sheet=sh;S.popStyle=ps;renderOv();}},
  ai:async()=>{const sh=S.sheet,b=book(sh.bId),s=sentOf(b,sh.sid);sh.ai=true;sh.aiText=null;renderOv();
   const r=await aiCall('interpret',{sentence:s.text,phrase:sh.raw,title:b.title});if(r){const c=savedCard(sh);if(c){c.ai=c.ai||{};c.ai[sh.sid]=r;}}sh.aiText=r||(AI[s.text]?AI[s.text]+' (샘플)':API.ai?'(AI가 답을 못 했어 · 잠시 뒤 다시 눌러 줘)\n'+API.err:'(AI 키 연결 전 · 연결하면 여기 해석이 나와)');if(S.sheet===sh)refreshSoft();},
- alt:async()=>{const sh=S.sheet,b=book(sh.bId),k=sh.entry?sh.lem:sh.key;if(!sh.alts){sh.altLoading=true;renderOv();await ensureAlts(k,sh.raw,sentOf(b,sh.sid).text);sh.altLoading=false;if(!ALT[k]&&!CACHE.alt[k]&&API.ai){renderOv();toast('AI가 답을 못 했어 · '+(API.err||'').slice(0,60));return;}}S.sheet.alts=3;const sc=OV.querySelector('.sheet').scrollTop;renderOv();OV.querySelector('.sheet').scrollTop=sc+60;},
+ alt:async()=>{const sh=S.sheet,b=book(sh.bId),k=sh.entry?sh.lem:sh.key;if(!sh.alts){sh.altLoading=true;renderOv();await ensureAlts(k,sh.raw,sentOf(b,sh.sid).text);sh.altLoading=false;if(!ALT[k]&&!CACHE.alt[k]&&API.ai){renderOv();toast('AI가 답을 못 했어 · '+(API.err||'').slice(0,60));return;}}S.sheet.alts=3;renderOv();},
  edDone:()=>{S.ed=null;render();},
  bgMenu:()=>{S.ov='bgMenu';renderOv();},
  scolMenu:()=>{S.ov='scol';renderOv();},
