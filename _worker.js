@@ -3,6 +3,8 @@
 //   DEEPL_KEY    : DeepL API 키 (무료 키는 끝이 :fx)
 //   OPENAI_KEY   : OpenAI API 키
 //   OPENAI_MODEL : 쓸 모델 이름 (예: 테스트에서 고른 모델)
+//   GEMINI_KEY   : (테스트용) Google AI Studio의 Gemini API 키. 있으면 OpenAI 대신 이걸 씀
+//   GEMINI_MODEL : (선택) Gemini 모델 이름. 비우면 최신 flash
 const RULES = `너는 영어 소설을 읽는 한국어 사용자를 돕는 번역 도우미야.
 - 사전 뜻을 장면에 맞춰 바꾸거나 부드럽게 풀어 쓰지 마. 사전 뜻은 앱이 따로 보여 준다.
 - 해석은 하나로 확정하지 말고, 가능한 해석을 열어 둬.
@@ -13,12 +15,17 @@ const RULES = `너는 영어 소설을 읽는 한국어 사용자를 돕는 번�
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
 
 async function openai(env, messages, asJson) {
-  const r = await fetch('https://api.openai.com/v1/chat/completions', {
+  // Gemini 키가 있으면 Gemini(OpenAI 호환 주소), 없으면 OpenAI
+  const g = !!env.GEMINI_KEY;
+  const endpoint = g ? 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions' : 'https://api.openai.com/v1/chat/completions';
+  const key = g ? env.GEMINI_KEY : env.OPENAI_KEY;
+  const model = g ? (env.GEMINI_MODEL || 'gemini-flash-latest') : (env.OPENAI_MODEL || 'gpt-4o-mini');
+  const r = await fetch(endpoint, {
     method: 'POST',
-    headers: { 'Authorization': 'Bearer ' + env.OPENAI_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: env.OPENAI_MODEL || 'gpt-4o-mini', messages, ...(asJson ? { response_format: { type: 'json_object' } } : {}) }),
+    headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model, messages, ...(g ? { reasoning_effort: 'low' } : {}), ...(asJson ? { response_format: { type: 'json_object' } } : {}) }),
   });
-  if (!r.ok) throw new Error('openai ' + r.status);
+  if (!r.ok) throw new Error((g ? 'gemini ' : 'openai ') + r.status + ' ' + (await r.text()).slice(0, 200));
   const j = await r.json();
   return j.choices?.[0]?.message?.content || '';
 }
@@ -31,7 +38,7 @@ export default {
       const origin = req.headers.get('origin');
       if (origin && origin !== url.origin) return json({ error: 'forbidden' }, 403);
 
-      if (url.pathname === '/api/status') return json({ deepl: !!env.DEEPL_KEY, ai: !!env.OPENAI_KEY });
+      if (url.pathname === '/api/status') return json({ deepl: !!env.DEEPL_KEY, ai: !!(env.GEMINI_KEY || env.OPENAI_KEY), aiVia: env.GEMINI_KEY ? 'gemini' : (env.OPENAI_KEY ? 'openai' : null) });
 
       if (url.pathname === '/api/translate' && req.method === 'POST') {
         if (!env.DEEPL_KEY) return json({ error: 'no key' }, 503);
@@ -49,7 +56,7 @@ export default {
       }
 
       if (url.pathname === '/api/ai' && req.method === 'POST') {
-        if (!env.OPENAI_KEY) return json({ error: 'no key' }, 503);
+        if (!(env.GEMINI_KEY || env.OPENAI_KEY)) return json({ error: 'no key' }, 503);
         const b = await req.json();
         const sentence = String(b.sentence || '').slice(0, 1200), phrase = String(b.phrase || '').slice(0, 200);
         try {
