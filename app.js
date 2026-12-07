@@ -113,7 +113,7 @@ async function loadState(){try{if(location.search.includes('reset')){await new P
 // ---------- 데이터 ----------
 const S={route:{n:'shelf'},hist:[],books:[],cards:[],sortT:false,ov:null,sheet:null};
 const book=id=>S.books.find(b=>b.id===id);
-function mkBook(o){const b={id:nid('b'),title:o.title,author:o.author||'',pub:o.pub||'',cover:{color:o.color||'#e9e5df',img:o.img||null},chs:[],ko:{},brk:{},notes:{},scraps:[],my:{title:o.my||'',tr:'쑤',color:'#2a2826',img:null,bg:'#fbf7ef',custom:false},pos:null,added:U++,sents:[],toks:[],scol:[...PCOL]};S.books.push(b);return b;}
+function mkBook(o){const b={id:nid('b'),title:o.title,author:o.author||'',pub:o.pub||'',cover:{color:o.color||'#e9e5df',img:o.img||null},chs:[],ko:{},brk:{},notes:{},scraps:[],my:{title:o.my||'',tr:'쑤',color:'#2a2826',img:null,bg:'#ffffff',custom:false},pos:null,added:U++,sents:[],toks:[],scol:[...PCOL]};S.books.push(b);return b;}
 function splitS(t){t=t.replace(/\s+/g,' ').trim();const m=t.match(/[^.!?]+[.!?]+[”"’']?/g)||[];const rest=t.slice(m.join('').length).trim();const o=m.map(s=>s.trim()).filter(Boolean);if(rest)o.push(rest);return o;}
 function build(b){b.sents=[];b.toks=[];b.chs.forEach(ch=>ch.paras.forEach((pt,pi)=>splitS(pt).forEach((s,si)=>{const st={sid:`${ch.n}.${pi}.${si}`,ch:ch.n,pi,text:s,from:b.toks.length};s.split(' ').filter(Boolean).forEach(w=>b.toks.push({w,sid:st.sid,ch:ch.n}));st.to=b.toks.length-1;b.sents.push(st);})));}
 function addParas(b,n,sub,paras){let ch=b.chs.find(c=>c.n===n);if(!ch){ch={n,sub:'',paras:[]};b.chs.push(ch);b.chs.sort((a,c)=>a.n-c.n);}if(sub)ch.sub=sub;ch.paras.push(...paras);build(b);}
@@ -265,10 +265,11 @@ function koHTML(b){let h='',placed=false;
   const para=np=>{if(np&&open){h+='</p>';open=false;}if(!open){h+='<p class=kp>';open=true;}};
   const h0=h;h+=`<div class=chm>${esc(chLabel(ch))}</div>`;const hh=h.length;
   for(let k=0;k<ss.length;k++){const s=ss[k],t=kt(b,s.sid),ed=S.ed===s.sid,np=k===0||s.pi!==ss[k-1].pi||!!b.brk[s.sid]||force;
-   if(t||ed){para(np);force=false;h+=`<span class="ks${ed?' act':''}" data-a=edit data-sid="${s.sid}">${t?scrapSq(b,s.sid):''}${t?esc(b.ko[s.sid]):'▍'}</span> `;continue;}
+   if(ed){para(np);force=false;h+=`<span class="ks act" data-sid="${s.sid}">${t?scrapSq(b,s.sid):''}<span id=edx class=kin contenteditable=true spellcheck=false autocorrect=off data-sid="${s.sid}">${esc(b.ko[s.sid]||'')}</span></span> `;continue;}
+   if(t){para(np);force=false;h+=`<span class="ks" data-a=edit data-sid="${s.sid}">${scrapSq(b,s.sid)}${esc(b.ko[s.sid])}</span> `;continue;}
    let j=k;while(j<ss.length&&!kt(b,ss[j].sid)&&S.ed!==ss[j].sid)j++;
    if(j<ss.length){para(np);h+=`<span class=dots data-a=edit data-sid="${s.sid}" title="${j-k}문장 비어 있음"></span> `;}
-   else if(!placed){para(np);h+=`<span class=nxt data-a=edit data-sid="${s.sid}">+ 이어서 옮겨 쓰기</span>`;placed=true;}
+   else if(!placed&&!S.ed){para(np);h+=`<span class=nxt data-a=edit data-sid="${s.sid}">+ 이어서 옮겨 쓰기</span>`;placed=true;}
    k=j-1;}
   if(open)h+='</p>';if(!/class="?(ks|dots|nxt)/.test(h.slice(hh)))h=h0;});return h;}
 function scrapSq(b,sid){const sc=b.scraps.find(x=>b.toks[x.from].sid===sid);return sc?`<i class=sq style="background:${sc.color}"></i>`:'';}
@@ -276,7 +277,7 @@ function kbdHTML(){const r=a=>`<div class=krow>${a}</div>`,k=s=>s.split('').map(
  return`<div class=kbd><div class=kcap>키보드 미리보기 (아이폰 15 Pro 높이)</div>${r(k('ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ'))}${r(k('ㅁㄴㅇㄹㅎㅗㅓㅏㅣ'))}${r('<div class="kk f">⇧</div>'+k('ㅋㅌㅊㅍㅠㅜㅡ')+'<div class="kk f">⌫</div>')}${r('<div class="kk f">123</div><div class="kk f">☺</div><div class="kk sp2">스페이스</div><div class="kk rt">↵</div>')}</div>`;}
 function vOm(b){const ing=!!S.ed;
  return`${SB}${hdr(b,'om')}${postsHTML(b)}<div class="en${ing?' ing':''}" id=en>${enHTML(b,true)}<div style=height:70%></div></div><div class=ko id=ko>${koHTML(b)}<div style=height:50%></div></div>
- ${ing?`<div class=edt><span id=elab class=elab></span><textarea id=edx rows=1></textarea><button class=edok data-a=edDone>완료</button></div>${COARSE?'':kbdHTML()}`:barHTML(b,'om')}`;}
+ ${ing?`<button class="edfab${COARSE?'':' k'}" data-a=edDone>완료</button>${COARSE?'':kbdHTML()}`:barHTML(b,'om')}`;}
 
 // ---------- 한글 읽기 (내가 옮긴 책) ----------
 function vKr(b){let h='';b.chs.forEach(ch=>{if(!b.sents.some(s=>s.ch===ch.n&&kt(b,s.sid)))return;h+=`<div class=chm>${esc(chLabel(ch))}</div>`;let pi=-1,open=false;b.sents.filter(s=>s.ch===ch.n).forEach(s=>{if(s.pi!==pi||b.brk[s.sid]){if(open)h+='</p>';h+='<p class=pg>';open=true;pi=s.pi;}const t=kt(b,s.sid);h+=`<span class=s data-sid="${s.sid}">${t?scrapSq(b,s.sid)+esc(b.ko[s.sid]):'<span class=todo>…</span>'}</span> `;});if(open)h+='</p>';});
@@ -368,7 +369,7 @@ function renderOv(){const r=S.route,b=r.b?book(r.b):null;let h='';
  else if(S.ov==='rmenu')h=`<div class="scrim clear" data-a=closeOv></div><div class=menu style="top:100px;right:14px"><button data-a=edit>원문 고치기</button><div class=mnote>OCR이 잘못 읽은 글자를 고쳐</div><button data-a=scolMenu>스크랩 색</button><div class=mnote>이 책 스크랩에 돌아가며 쓰는 색</div></div>`;
  else if(S.ov==='scol')h=`<div class=scrim data-a=closeOvR></div><div class=sheet><div class=hdl></div><div class=dtitle>이 책의 스크랩 색</div><div class=fnote>스크랩할 때마다 순서대로 돌아가며 써. 눌러서 빼고, +로 추가</div><div class=sw style="justify-content:center;margin-top:16px">${b.scol.map((c,i)=>`<button class=swc style="background:${c};position:relative" data-a=scolDel data-i=${i} title="빼기"><span style="position:absolute;right:-4px;top:-6px;font-size:11px;background:#fff;border-radius:50%;width:14px;height:14px;line-height:14px;box-shadow:0 0 0 1px #e3dfda">×</span></button>`).join('')}<label class=swc style="position:relative;display:grid;place-items:center;border:1.5px dashed #cfcac4;box-shadow:none;cursor:pointer">+<input type=color id=scadd style="position:absolute;opacity:0;width:0;height:0"></label></div><button class=cta data-a=closeOvR>완료</button></div>`;
  else if(S.ov==='bgMenu')h=`<div class=scrim data-a=closeOvR></div><div class=sheet><div class=hdl></div><div class=dtitle>내지 배경 색</div><div class=sw style="justify-content:center;margin-top:18px">${BG.map(c=>`<button class="swc ${b.my.bg===c?'on':''}" style="background:${c}" data-a=setBg data-c="${c}"></button>`).join('')}</div><button class=cta data-a=closeOvR>완료</button></div>`;
- else if(S.ov==='info'){const ko=r.lang==='ko';h=`<div class=scrim data-a=closeOvR></div><div class=sheet><div class=hdl></div><div class=dtrow><div class=dtitle>${ko?'한글판 정보':'원서 정보'}</div><button class=delt data-a=delAsk>책 삭제</button></div><div class=dprev id=dprev>${ko?myCover(b):coverHTML(b)}</div>
+ else if(S.ov==='info'){const ko=r.lang==='ko';h=`<div class=scrim data-a=closeOvR></div><div class=sheet><div class=hdl></div><div class=dtrow><div class=dtitle>${ko?'한글판 정보':'원서 정보'}</div><button class=delt data-a=delAsk>책 삭제</button></div><div class=dprev id=dprev>${ko?myCover(b):coverHTML(b)}</div>${ko?'':`<div class=fl>책 다시 검색</div><div class=srow><input class=in id=iq placeholder="제목이나 저자로 검색" value="${esc(S.iq||'')}" enterkeyhint=search><button class="sbtn on" data-a=isearch>검색</button></div>${S.isearching?'<div class=oload><span class=spin></span>찾는 중</div>':''}${S.ires?`<div class=res>${S.ires.map((x,i)=>`<div class=ri data-a=ipick data-i=${i}><div class=rc style="background:#e9e5df;${x.img?`background-image:url(${x.img});background-size:cover;background-position:center`:''}"></div><div><div class=rt>${esc(x.title)}</div><div class=ra>${esc(x.author)}${x.pub?' · '+esc(x.pub):''}</div></div></div>`).join('')}</div><button class=lnk data-a=iclose>검색 닫기</button>`:''}`}
   <div class=fl>표지</div><div class=sw>${CV.map(c=>`<button class="swc ${(ko?b.my.color:b.cover.color)===c&&!(ko?b.my.img:b.cover.img)?'on':''}" style="background:${c}" data-a=setCov data-c="${c}"></button>`).join('')}<button class=pl data-a=infoAlbum style="padding:5px 12px;font-size:12px">앨범에서 선택</button></div>
   ${ko?`<div class=fl>한글 제목</div><input class=in data-g=title value="${esc(b.my.title)}" placeholder="내 책 제목"><div class=fl>옮긴이</div><input class=in data-g=tr value="${esc(b.my.tr)}">`:`<div class=fl>제목</div><input class=in data-g=title value="${esc(b.title)}"><div class=fl>저자</div><input class=in data-g=author value="${esc(b.author)}"><div class=fl>출판사</div><input class=in data-g=pub value="${esc(b.pub)}">`}
   <button class=cta data-a=closeOvR>완료</button></div>`;}
@@ -468,11 +469,10 @@ function autoH(t){t.style.height='auto';t.style.height=t.scrollHeight+'px';}
 
 // 옮기기 편집
 function setEd(b,sid){const was=!!S.ed;S.ed=sid;if(!was){render();return;}refreshOm(b);}
+function caretEnd(el){try{el.focus({preventScroll:true});const r=document.createRange();r.selectNodeContents(el);r.collapse(false);const g=getSelection();g.removeAllRanges();g.addRange(r);}catch(e){}}
 function refreshOm(b){const ko=$('#ko'),en=$('#en'),st=ko.scrollTop;ko.innerHTML=koHTML(b)+'<div style=height:50%></div>';ko.scrollTop=st;
  en.querySelectorAll('.s').forEach(s=>s.classList.toggle('act',s.dataset.sid===(S.ed||b.pos)));
- if(!S.ed)return;const ed=$('#edx'),s=sentOf(b,S.ed),list=b.sents.filter(x=>x.ch===s.ch);
- if(ed.dataset.sid!==S.ed){ed.value=b.ko[S.ed]||'';ed.dataset.sid=S.ed;}
- $('#elab').textContent=`${list.indexOf(s)+1}/${list.length}${b.brk[S.ed]?' ¶':''}`;
+ if(!S.ed)return;const ed=$('#edx');if(ed)caretEnd(ed);
  ensureVis(en,en.querySelector(`.s[data-sid="${S.ed}"]`));ensureVis(ko,ko.querySelector('.ks.act'));b.pos=S.ed;b.lastOm=S.ed;}
 
 function after(r,b){
@@ -487,13 +487,15 @@ function after(r,b){
    swipe(rb,dx=>{if(dx<0)toMode(b,'om');});}
   else swipe(rb,dx=>{if(dx>0)toMode(b,'om');});}
  if(r.n==='omWork'){const ko=$('#ko'),en=$('#en');
-  if(S.ed){const ed=$('#edx');refreshOm(b);ed.focus();
-   ed.addEventListener('input',()=>{
-    if(/\s\s$/.test(ed.value)){ed.value=ed.value.replace(/\s+$/,'');b.ko[S.ed]=ed.value;const i=b.sents.findIndex(s=>s.sid===S.ed),n=b.sents[i+1];if(n){b.brk[n.sid]=true;setEd(b,n.sid);toast('새 문단');}return;}
-    b.ko[S.ed]=ed.value;const ko2=$('#ko'),st=ko2.scrollTop;ko2.innerHTML=koHTML(b)+'<div style=height:50%></div>';ko2.scrollTop=st;ensureVis(ko2,ko2.querySelector('.ks.act'));});
-   ed.addEventListener('keydown',e=>{
-    if(e.key==='Backspace'&&!ed.value&&b.brk[S.ed]){e.preventDefault();delete b.brk[S.ed];refreshOm(b);return;}
-    if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();const i=b.sents.findIndex(s=>s.sid===S.ed),n=b.sents[i+1];if(n)setEd(b,n.sid);else{toast('마지막 문장까지 옮겼어');A.edDone();}}});}
+  if(S.ed){refreshOm(b);
+   const val=()=>{const e=$('#edx');return e?e.textContent.replace(/ /g,' '):'';};
+   ko.addEventListener('input',e=>{if(e.target.id!=='edx')return;const v=val();
+    if(/  $/.test(v)){const t=v.replace(/\s+$/,'');b.ko[S.ed]=t;const i=b.sents.findIndex(s=>s.sid===S.ed),n=b.sents[i+1];if(n){b.brk[n.sid]=true;setEd(b,n.sid);toast('새 문단');}else{e.target.textContent=t;caretEnd(e.target);}return;}
+    b.ko[S.ed]=v;if(!v.trim())delete b.ko[S.ed];ensureVis(ko,ko.querySelector('.ks.act'));});
+   ko.addEventListener('keydown',e=>{if(e.target.id!=='edx')return;
+    if(e.key==='Backspace'&&!val()&&b.brk[S.ed]){e.preventDefault();delete b.brk[S.ed];refreshOm(b);return;}
+    if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();b.ko[S.ed]=val().trim();if(!b.ko[S.ed])delete b.ko[S.ed];const i=b.sents.findIndex(s=>s.sid===S.ed),n=b.sents[i+1];if(n)setEd(b,n.sid);else{toast('마지막 문장까지 옮겼어');A.edDone();}}});
+   ko.addEventListener('paste',e=>{if(e.target.id!=='edx')return;e.preventDefault();const t=(e.clipboardData||window.clipboardData).getData('text').replace(/\s+/g,' ');document.execCommand('insertText',false,t);});}
   else{const p0=b.lastOm||b.pos;if(p0){scrollToSid(en,p0,0.3);const t=ko.querySelector(`[data-sid="${p0}"]`);if(t)ko.scrollTop=t.offsetTop-ko.clientHeight*0.3;}refreshOm(b);updBar(b);
    ko.addEventListener('scroll',()=>{const sid=anchorSid(ko,0.3);if(sid){b.pos=sid;scrollToSid(en,sid,0.3);en.querySelectorAll('.s').forEach(s=>s.classList.toggle('act',s.dataset.sid===sid));updBar(b);}});}
   swipe(en,dx=>toMode(b,dx>0?'yeom':'ko'));}
@@ -512,14 +514,11 @@ const A={
  info:()=>{S.ov='info';renderOv();},
  setCov:t=>{const b=book(S.route.b),ko=S.route.lang==='ko';if(ko){b.my.color=t.dataset.c;b.my.img=null;b.my.custom=true;}else{b.cover.color=t.dataset.c;b.cover.img=null;}renderOv();},
  infoAlbum:()=>{S.covTarget={b:S.route.b,ko:S.route.lang==='ko'};$('#fcov').click();},
- search:async()=>{const q=F.q.trim();if(!q){toast('검색어를 적어 줘');return;}F.res=null;F.searching=true;render();let items=[],err='';
-  const gb=j=>(j.items||[]).map(it=>{const v=it.volumeInfo||{};return{title:(v.title||'')+(v.subtitle?': '+v.subtitle:''),author:(v.authors||[]).join(', '),pub:v.publisher||(v.publishedDate||'').slice(0,4),img:((v.imageLinks||{}).thumbnail||'').replace('http://','https://')};});
-  const ol=j=>(j.docs||[]).map(d=>({title:(d.title||'')+(d.subtitle?': '+d.subtitle:''),author:(d.author_name||[]).slice(0,2).join(', '),pub:(d.publisher||[])[0]||(d.first_publish_year?String(d.first_publish_year):''),img:d.cover_i?`https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg`:''}));
-  const tries=[async()=>{const r=await fetch('/api/books?q='+encodeURIComponent(q));const j=await r.json();if(!j.items||!j.items.length)err=j.err||err;return j.items||[];},
-   async()=>{const r=await fetch('https://www.googleapis.com/books/v1/volumes?maxResults=15&printType=books&q='+encodeURIComponent(q));if(!r.ok){err+=' / g'+r.status;return[];}return gb(await r.json());},
-   async()=>{const r=await fetch('https://openlibrary.org/search.json?limit=15&fields=title,subtitle,author_name,publisher,first_publish_year,cover_i&q='+encodeURIComponent(q));if(!r.ok){err+=' / ol'+r.status;return[];}return ol(await r.json());}];
-  for(const t of tries){try{items=await t();}catch(e){err+=' / '+(e.message||e);}if(items.length)break;}
+ search:async()=>{const q=F.q.trim();if(!q){toast('검색어를 적어 줘');return;}F.res=null;F.searching=true;render();const{items,err}=await bookSearch(q);
   F.searching=false;F.res=items.map(x=>({...x,color:'#e9e5df'}));if(!items.length&&err)toast('검색 실패 ·'+err.slice(0,70));render();},
+ isearch:async()=>{const inp=$('#iq'),q=(inp&&inp.value||'').trim();if(!q){toast('검색어를 적어 줘');return;}S.iq=q;S.ires=null;S.isearching=true;renderOv();const{items,err}=await bookSearch(q);S.isearching=false;S.ires=items;if(!items.length)toast(err?'검색 실패 ·'+err.slice(0,70):'검색 결과가 없어');renderOv();},
+ ipick:t=>{const b=book(S.route.b),x=(S.ires||[])[+t.dataset.i];if(!x)return;b.title=x.title||b.title;b.author=x.author||b.author;b.pub=x.pub||b.pub;if(x.img)b.cover.img=x.img;S.ires=null;S.iq='';saveSoon();render();S.ov='info';renderOv();toast('책 정보를 바꿨어');},
+ iclose:()=>{S.ires=null;renderOv();},
  closeRes:()=>{F.res=null;render();},
  pick:t=>{const x=F.res[+t.dataset.i];Object.assign(F,{title:x.title,author:x.author,pub:x.pub,color:x.color,mode:'search',img:x.img||null,res:null,q:''});render();},
  cmode:t=>{F.mode=t.dataset.m;F.img=null;S.covTarget=null;if(F.mode==='album')$('#fcov').click();render();},
@@ -581,7 +580,7 @@ const A={
 const editOrig=A.edit;A.edit=t=>{if(S.route.n==='omWork'){const b=book(S.route.b);if(S.swiped)return;setEd(b,t.dataset.sid);if($('#edx'))$('#edx').focus();return;}editOrig(t);};
 PH.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t||!PH.contains(t))return;const f=A[t.dataset.a];if(f)f(t,e);});
 PH.addEventListener('change',e=>{if(e.target.id==='scadd'){book(S.route.b).scol.push(e.target.value);renderOv();}});
-PH.addEventListener('keydown',e=>{if(e.target.id==='q'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur();A.search();}});
+PH.addEventListener('keydown',e=>{if(e.target.id==='q'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur();A.search();}if(e.target.id==='iq'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur();A.isearch();}});
 PH.addEventListener('input',e=>{const t=e.target;
  if(t.id==='q'){F.q=t.value;const sb=$('.sbtn');if(sb)sb.classList.toggle('on',!!t.value);}
  if(t.dataset.f){F[t.dataset.f]=t.value;if(t.dataset.f==='title'&&$('#cvt'))$('#cvt').textContent=t.value||'제목을 입력하세요';}
@@ -594,6 +593,15 @@ const readImg=(f,cb)=>{const r=new FileReader();r.onload=()=>cb(r.result);r.read
 function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`))return res();const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});}
 function shrinkImg(u,max,gray){return new Promise(res=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');if(gray)x.filter='grayscale(1) contrast(1.25)';x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.85));};im.onerror=()=>res(u);im.src=u;});}
 const cleanLines=t=>String(t||'').replace(/```[a-z]*|```/g,'').split('\n').map(x=>x.trim()).filter(Boolean);
+async function bookSearch(q){let items=[],err='';
+  const gb=j=>(j.items||[]).map(it=>{const v=it.volumeInfo||{};return{title:(v.title||'')+(v.subtitle?': '+v.subtitle:''),author:(v.authors||[]).join(', '),pub:v.publisher||(v.publishedDate||'').slice(0,4),img:((v.imageLinks||{}).thumbnail||'').replace('http://','https://')};});
+  const ol=j=>(j.docs||[]).map(d=>({title:(d.title||'')+(d.subtitle?': '+d.subtitle:''),author:(d.author_name||[]).slice(0,2).join(', '),pub:(d.publisher||[])[0]||(d.first_publish_year?String(d.first_publish_year):''),img:d.cover_i?`https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg`:''}));
+  const tries=[async()=>{const r=await fetch('/api/books?q='+encodeURIComponent(q));const j=await r.json();if(!j.items||!j.items.length)err=j.err||err;return j.items||[];},
+   async()=>{const r=await fetch('https://www.googleapis.com/books/v1/volumes?maxResults=15&printType=books&q='+encodeURIComponent(q));if(!r.ok){err+=' / g'+r.status;return[];}return gb(await r.json());},
+   async()=>{const r=await fetch('https://openlibrary.org/search.json?limit=15&fields=title,subtitle,author_name,publisher,first_publish_year,cover_i&q='+encodeURIComponent(q));if(!r.ok){err+=' / ol'+r.status;return[];}return ol(await r.json());}];
+  for(const t of tries){try{items=await t();}catch(e){err+=' / '+(e.message||e);}if(items.length)break;}
+
+  for(const t of tries){try{items=await t();}catch(e){err+=' / '+(e.message||e);}if(items.length)break;}return{items,err};}
 async function runOCR(u){let lines=[];
  // 무료: 폰 안에서 Tesseract로 읽음 (AI 안 씀)
  if(!lines.length){try{CAP.loading='사진에서 글자 읽는 중 (처음엔 10초쯤 걸려)';if(S.route.n==='cap')render();await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');const g=await shrinkImg(u,2000,true);const{data}=await Tesseract.recognize(g,'eng');lines=cleanLines(data.text).filter(x=>/[A-Za-z]{2}/.test(x));}catch(e){lines=['(OCR을 불러오지 못했어 · 인터넷 확인)'];}}
@@ -607,5 +615,5 @@ if(window.visualViewport){const vv=visualViewport;const fit=()=>{if(innerWidth>4
  PH.style.height=vv.height+'px';PH.style.transform=vv.offsetTop?`translateY(${vv.offsetTop}px)`:'';if(document.scrollingElement)document.scrollingElement.scrollTop=0;};
  vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));fit();}
 if(location.search.includes('dbg'))window.DBG={S,go,book,dictFetch,CACHE};
-loadState().then(async()=>{S.seeds=S.seeds||[];if(!S.seeds.includes('magi')){seedMagi();S.seeds.push('magi');saveSoon();}render();let ch=false;for(const b of S.books)for(const c of [b.cover,b.my]){if(c&&c.img&&c.img.startsWith('data:')&&c.img.length>250000){c.img=await shrinkImg(c.img,640,false);ch=true;}}if(ch){saveSoon();render();}});
+loadState().then(async()=>{S.seeds=S.seeds||[];if(!S.seeds.includes('magi')){seedMagi();S.seeds.push('magi');saveSoon();}if(!S.seeds.includes('bgw')){S.books.forEach(b=>{if(b.my&&b.my.bg==='#fbf7ef')b.my.bg='#ffffff';});S.seeds.push('bgw');saveSoon();}render();let ch=false;for(const b of S.books)for(const c of [b.cover,b.my]){if(c&&c.img&&c.img.startsWith('data:')&&c.img.length>250000){c.img=await shrinkImg(c.img,640,false);ch=true;}}if(ch){saveSoon();render();}});
 }
