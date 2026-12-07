@@ -195,7 +195,7 @@ let F;const resetF=()=>F={q:'',res:null,mode:'gen',img:null,color:'#e9e5df',titl
 function vAdd(){const prev=F.img?`<div class=cv style="background-image:url(${F.img})"></div>`:F.mode==='album'?`<div class="cv dash" data-a=pickCover>앨범에서 선택</div>`:`<div class="cv gen ${F.mode==='gen'?'dash':''}" style="background:${F.mode==='gen'?'#fff':F.color};color:${F.mode!=='gen'&&isDark(F.color)?'#fff':INK}"><span id=cvt>${esc(F.title||'제목을 입력하세요')}</span></div>`;
  return`${SB}<div class=hd><button class=ib data-a=back>‹</button><div class=t>새 책 등록</div><span class=ib></span></div><div class=body>
  <div class=fl>책 검색</div><div class=srow><input class=in id=q placeholder="제목이나 저자로 검색" value="${esc(F.q)}"><button class="sbtn ${F.q?'on':''}" data-a=search>검색</button></div>
- ${F.res?`<div class=res>${F.res.length?F.res.map((x,i)=>`<div class=ri data-a=pick data-i=${i}><div class=rc style="background:${x.color};${x.img?`background-image:url(${x.img});background-size:cover;background-position:center`:''}"></div><div><div class=rt>${esc(x.title)}</div><div class=ra>${esc(x.author)} · ${esc(x.pub)}</div></div></div>`).join(''):'<div class=ri0>검색 결과가 없어. 닫고 아래에 직접 적어 줘.</div>'}</div><button class=lnk data-a=closeRes>검색 닫기</button>`:
+ ${F.searching?'<div class=oload><span class=spin></span>찾는 중</div>':''}${F.res?`<div class=res>${F.res.length?F.res.map((x,i)=>`<div class=ri data-a=pick data-i=${i}><div class=rc style="background:${x.color};${x.img?`background-image:url(${x.img});background-size:cover;background-position:center`:''}"></div><div><div class=rt>${esc(x.title)}</div><div class=ra>${esc(x.author)} · ${esc(x.pub)}</div></div></div>`).join(''):'<div class=ri0>검색 결과가 없어. 닫고 아래에 직접 적어 줘.</div>'}</div><button class=lnk data-a=closeRes>검색 닫기</button>`:
  `<div class=cvsel><button class="pl ${F.mode==='gen'?'on':''}" data-a=cmode data-m=gen>기본 표지</button><button class="pl ${F.mode==='album'?'on':''}" data-a=cmode data-m=album>앨범에서 선택</button></div><div style="width:140px;margin:0 auto">${prev}</div>
  <div class=fl>제목</div><input class=in data-f=title placeholder="책 제목을 입력하세요" value="${esc(F.title)}">
  <div class=fl>저자</div><input class=in data-f=author placeholder="저자를 입력하세요" value="${esc(F.author)}">
@@ -222,7 +222,7 @@ function saveCap(){const t=$('#capt'),n=$('#chn'),s=$('#chs');if(t)CAP.txt=t.val
 function vCap(){const lbl=CAP.a==null?'시작 줄을 눌러 줘':CAP.z==null?'끝 줄을 누르거나 바로 추가':'선택한 줄 추가 ↓';
  return`${SB}<div class=hd><button class=ib data-a=back>‹</button><div class=t>텍스트 선택</div><span class=ib></span></div><div class=body>
  <div class=hint>● 시작 줄 → 끝 줄을 누르고 ‘추가’. 쪽수·책 제목 같은 줄은 빼고 여러 번 추가해 (OCR은 샘플)</div>
- <div class=ocr>${CAP.lines.map((l,i)=>`<div class="ol ${inR(i)?'on':''}" data-a=ol data-i=${i}>${esc(l)}</div>`).join('')}</div>
+ <div class=ocr>${CAP.loading?`<div class=oload><span class=spin></span>${esc(CAP.loading)}</div>`:CAP.lines.map((l,i)=>`<div class="ol ${inR(i)?'on':''}" data-a=ol data-i=${i}>${esc(l)}</div>`).join('')}</div>
  <button class=addb data-a=capAdd ${CAP.a==null?'disabled':''}>${lbl}</button>
  <div class=fl>선택한 텍스트 <span class=sub>· 추가할 때마다 줄바꿈 = 새 문단</span></div><textarea class="in ta" id=capt placeholder="위에서 줄을 골라 추가하거나 직접 고쳐 써">${esc(CAP.txt)}</textarea>
  ${chFields()}<div style=height:100px></div></div><button class="fab txt" data-a=capDone>완료</button>`;}
@@ -350,7 +350,7 @@ function closeOv(silent){csClear();S.shStack=[];S.ov=null;S.sheet=null;S.bubPres
 const CV=['#2a2826','#3d5a80','#b5524b','#e0a458','#6a8d73','#c9b8e6','#f2e8cf','#ffffff'],BG=['#ffffff','#fbf7ef','#f3efe6','#eef3ee','#eef1f7','#2a2826'];
 function renderOv(){const r=S.route,b=r.b?book(r.b):null;let h='';
  if(S.ov==='wpop')h=vPop();else if(S.ov==='sheet')h=vSheet();
- else if(S.ov==='fab')h=`<div class="scrim w" data-a=closeOv></div><div class=fabm><button class=bp data-a=src data-s=cam>카메라</button><button class=bp data-a=src data-s=photo>사진</button><button class=bp data-a=src data-s=man>직접 입력</button><button class="bp lt2" data-a=src data-s=demo>사진 없이 샘플로 해보기</button><div class=fnote>프로토타입: 사진을 골라도 OCR 결과는 샘플 글이야</div></div>`;
+ else if(S.ov==='fab')h=`<div class="scrim w" data-a=closeOv></div><div class=fabm><button class=bp data-a=src data-s=cam>카메라</button><button class=bp data-a=src data-s=photo>사진</button><button class=bp data-a=src data-s=man>직접 입력</button></div>`;
  else if(S.ov==='bubble')h=`<div class=bub style="left:${S.bub.x}px;top:${S.bub.y}px"><button data-a=scrap>스크랩</button><i></i><button data-a=selWord>단어</button></div>${S.cs?`<div class=hdg data-h=a style="left:${S.hdA.x}px;top:${S.hdA.y}px"></div><div class=hdg data-h=z style="left:${S.hdZ.x}px;top:${S.hdZ.y}px"></div>`:''}`;
  else if(S.ov==='rmenu')h=`<div class="scrim clear" data-a=closeOv></div><div class=menu style="top:100px;right:14px"><button data-a=edit>원문 고치기</button><div class=mnote>OCR이 잘못 읽은 글자를 고쳐</div><button data-a=scolMenu>스크랩 색</button><div class=mnote>이 책 스크랩에 돌아가며 쓰는 색</div></div>`;
  else if(S.ov==='scol')h=`<div class=scrim data-a=closeOvR></div><div class=sheet><div class=hdl></div><div class=dtitle>이 책의 스크랩 색</div><div class=fnote>스크랩할 때마다 순서대로 돌아가며 써. 눌러서 빼고, +로 추가</div><div class=sw style="justify-content:center;margin-top:16px">${b.scol.map((c,i)=>`<button class=swc style="background:${c};position:relative" data-a=scolDel data-i=${i} title="빼기"><span style="position:absolute;right:-4px;top:-6px;font-size:11px;background:#fff;border-radius:50%;width:14px;height:14px;line-height:14px;box-shadow:0 0 0 1px #e3dfda">×</span></button>`).join('')}<label class=swc style="position:relative;display:grid;place-items:center;border:1.5px dashed #cfcac4;box-shadow:none;cursor:pointer">+<input type=color id=scadd style="position:absolute;opacity:0;width:0;height:0"></label></div><button class=cta data-a=closeOvR>완료</button></div>`;
@@ -499,9 +499,14 @@ const A={
  info:()=>{S.ov='info';renderOv();},
  setCov:t=>{const b=book(S.route.b),ko=S.route.lang==='ko';if(ko){b.my.color=t.dataset.c;b.my.img=null;b.my.custom=true;}else{b.cover.color=t.dataset.c;b.cover.img=null;}renderOv();},
  infoAlbum:()=>{S.covTarget={b:S.route.b,ko:S.route.lang==='ko'};$('#fcov').click();},
- search:async()=>{const q=F.q.trim();if(!q){toast('검색어를 적어 줘');return;}F.res=[];toast('찾는 중…');
-  try{const r=await fetch('/api/books?q='+encodeURIComponent(q));const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('HTTP '+r.status));F.res=(j.items||[]).map(x=>({...x,color:'#e9e5df'}));if(!F.res.length&&j.err)toast('검색 실패 · '+j.err.slice(0,60));}
-  catch(e){F.res=SEARCH.filter(x=>(x.title+' '+x.author).toLowerCase().includes(q.toLowerCase()));}render();},
+ search:async()=>{const q=F.q.trim();if(!q){toast('검색어를 적어 줘');return;}F.res=null;F.searching=true;render();let items=[],err='';
+  const gb=j=>(j.items||[]).map(it=>{const v=it.volumeInfo||{};return{title:(v.title||'')+(v.subtitle?': '+v.subtitle:''),author:(v.authors||[]).join(', '),pub:v.publisher||(v.publishedDate||'').slice(0,4),img:((v.imageLinks||{}).thumbnail||'').replace('http://','https://')};});
+  const ol=j=>(j.docs||[]).map(d=>({title:(d.title||'')+(d.subtitle?': '+d.subtitle:''),author:(d.author_name||[]).slice(0,2).join(', '),pub:(d.publisher||[])[0]||(d.first_publish_year?String(d.first_publish_year):''),img:d.cover_i?`https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg`:''}));
+  const tries=[async()=>{const r=await fetch('/api/books?q='+encodeURIComponent(q));const j=await r.json();if(!j.items||!j.items.length)err=j.err||err;return j.items||[];},
+   async()=>{const r=await fetch('https://www.googleapis.com/books/v1/volumes?maxResults=15&printType=books&q='+encodeURIComponent(q));if(!r.ok){err+=' / g'+r.status;return[];}return gb(await r.json());},
+   async()=>{const r=await fetch('https://openlibrary.org/search.json?limit=15&fields=title,subtitle,author_name,publisher,first_publish_year,cover_i&q='+encodeURIComponent(q));if(!r.ok){err+=' / ol'+r.status;return[];}return ol(await r.json());}];
+  for(const t of tries){try{items=await t();}catch(e){err+=' / '+(e.message||e);}if(items.length)break;}
+  F.searching=false;F.res=items.map(x=>({...x,color:'#e9e5df'}));if(!items.length&&err)toast('검색 실패 ·'+err.slice(0,70));render();},
  closeRes:()=>{F.res=null;render();},
  pick:t=>{const x=F.res[+t.dataset.i];Object.assign(F,{title:x.title,author:x.author,pub:x.pub,color:x.color,mode:'search',img:x.img||null,res:null,q:''});render();},
  cmode:t=>{F.mode=t.dataset.m;F.img=null;S.covTarget=null;if(F.mode==='album')$('#fcov').click();render();},
@@ -563,6 +568,7 @@ const A={
 const editOrig=A.edit;A.edit=t=>{if(S.route.n==='omWork'){const b=book(S.route.b);if(S.swiped)return;setEd(b,t.dataset.sid);if($('#edx'))$('#edx').focus();return;}editOrig(t);};
 PH.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t||!PH.contains(t))return;const f=A[t.dataset.a];if(f)f(t,e);});
 PH.addEventListener('change',e=>{if(e.target.id==='scadd'){book(S.route.b).scol.push(e.target.value);renderOv();}});
+PH.addEventListener('keydown',e=>{if(e.target.id==='q'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur();A.search();}});
 PH.addEventListener('input',e=>{const t=e.target;
  if(t.id==='q'){F.q=t.value;const sb=$('.sbtn');if(sb)sb.classList.toggle('on',!!t.value);}
  if(t.dataset.f){F[t.dataset.f]=t.value;if(t.dataset.f==='title'&&$('#cvt'))$('#cvt').textContent=t.value||'제목을 입력하세요';}
@@ -573,10 +579,13 @@ OV.addEventListener('pointerdown',e=>{if(e.target.closest('.bub'))S.bubPress=tru
 OV.addEventListener('pointerup',()=>clearTimeout(S.lpT));
 const readImg=(f,cb)=>{const r=new FileReader();r.onload=()=>cb(r.result);r.readAsDataURL(f);};
 function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`))return res();const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});}
-async function runOCR(u){try{await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');const{data}=await Tesseract.recognize(u,'eng');
- const lines=data.text.split('\n').map(x=>x.trim()).filter(Boolean);CAP.lines=lines.length?lines:['(글자를 못 읽었어 · 직접 입력해 줘)'];}catch(e){CAP.lines=['(OCR을 불러오지 못했어 · 인터넷 확인)'];}
- if(S.route.n==='cap'){saveCap();const sc=$('.body')?.scrollTop;render();if($('.body'))$('.body').scrollTop=sc;}}
-$('#fimg').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;readImg(f,u=>{CAP.img=u;CAP.lines=['사진에서 글자 읽는 중… (처음엔 10초쯤 걸려)'];go({n:'cap',b:CAP.b});runOCR(u);});e.target.value='';});
+function shrinkImg(u,max,gray){return new Promise(res=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');if(gray)x.filter='grayscale(1) contrast(1.25)';x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.85));};im.onerror=()=>res(u);im.src=u;});}
+const cleanLines=t=>String(t||'').replace(/```[a-z]*|```/g,'').split('\n').map(x=>x.trim()).filter(Boolean);
+async function runOCR(u){let lines=[];
+ try{await APIP;if(API.ai){const small=await shrinkImg(u,1600,false);const r=await fetch('/api/ocr',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({image:small})});if(r.ok){const j=await r.json();lines=cleanLines(j.text);}}}catch(e){}
+ if(!lines.length){try{CAP.loading='사진에서 글자 읽는 중 (기기에서 읽는 중이라 조금 걸려)';if(S.route.n==='cap')render();await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');const g=await shrinkImg(u,2000,true);const{data}=await Tesseract.recognize(g,'eng');lines=cleanLines(data.text).filter(x=>/[A-Za-z]{2}/.test(x));}catch(e){lines=['(OCR을 불러오지 못했어 · 인터넷 확인)'];}}
+ CAP.loading=null;CAP.lines=lines.length?lines:['(글자를 못 읽었어 · 직접 입력해 줘)']; if(S.route.n==='cap'){saveCap();const sc=$('.body')?.scrollTop;render();if($('.body'))$('.body').scrollTop=sc;}}
+$('#fimg').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;readImg(f,u=>{CAP.img=u;CAP.lines=[];CAP.loading='사진에서 글자 읽는 중';go({n:'cap',b:CAP.b});runOCR(u);});e.target.value='';});
 $('#fcov').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;readImg(f,u=>{const ct=S.covTarget;if(ct){const b=book(ct.b);if(ct.ko){b.my.img=u;b.my.custom=true;}else b.cover.img=u;S.covTarget=null;render();S.ov='info';renderOv();}else{F.img=u;render();}});e.target.value='';});
 ['click','input','change','keyup'].forEach(ev=>PH.addEventListener(ev,saveSoon));addEventListener('pagehide',saveNow);
 

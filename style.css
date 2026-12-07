@@ -227,3 +227,5 @@ input,textarea{font:inherit;color:inherit}
 .use.tap{cursor:pointer}.mloc{font-size:11px;color:#9a958f;margin-top:6px}
 .dtrow{display:flex;align-items:center;justify-content:space-between}.delt{font-size:13px;color:#b5524b;padding:4px 2px}
 .hdg{will-change:transform}
+.oload{display:flex;align-items:center;gap:10px;padding:18px 4px;font-size:14px;color:#8a8580}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid #e3dfda;border-top-color:#2a2826;animation:spin .8s linear infinite;flex:none}@keyframes spin{to{transform:rotate(360deg)}}
