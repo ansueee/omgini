@@ -48,6 +48,11 @@ export default {
       const origin = req.headers.get('origin');
       if (origin && origin !== url.origin) return json({ error: 'forbidden' }, 403);
 
+      if (url.pathname === '/api/status' && url.searchParams.has('test')) {
+        // 주소창에서 열어 보는 AI 점검: /api/status?test
+        try { const out = await openai(env, [{ role: 'user', content: 'Reply with just: ok' }]); return json({ ai: 'ok', reply: out.slice(0, 40), via: env.GEMINI_KEY ? 'gemini' : 'openai' }); }
+        catch (e) { return json({ ai: 'error', error: String(e.message || e) }); }
+      }
       if (url.pathname === '/api/status') return json({ deepl: !!env.DEEPL_KEY, ai: !!(env.GEMINI_KEY || env.OPENAI_KEY), aiVia: env.GEMINI_KEY ? 'gemini' : (env.OPENAI_KEY ? 'openai' : null) });
 
       if (url.pathname === '/api/translate' && req.method === 'POST') {

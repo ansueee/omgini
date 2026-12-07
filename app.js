@@ -321,17 +321,17 @@ function saveCard(sh,raw){const e=sh.entry;
  if(!raw)toast('단어장에 넣었어 · 길게 누르면 그대로 새 카드');}
 function popPos(rc){const pr=PH.getBoundingClientRect(),W=pr.width,H=pr.height;const x=Math.max(12,Math.min(W-322,rc.left+rc.width/2-pr.left-155));
  const below=rc.bottom-pr.top+8;return below+230<H-90?`left:${x}px;top:${below}px`:`left:${x}px;bottom:${H-(rc.top-pr.top)+8}px`;}
-function openPop(bId,f,t,rc){const sh=Object.assign({bId,size:'small',ai:false,alts:0},lookup(book(bId),f,t));S.sheet=sh;S.popRc=rc;S.ov='wpop';requestAnimationFrame(liftText);
+function openPop(bId,f,t,rc){S.shH=null;const sh=Object.assign({bId,size:'small',ai:false,alts:0},lookup(book(bId),f,t));S.sheet=sh;S.popRc=rc;S.ov='wpop';requestAnimationFrame(liftText);
  if(!sh.entry){sh.loading=true;renderOv();resolveEntry(sh).then(()=>fillKo(sh.entry)).then(()=>{sh.loading=false;if(S.sheet===sh)renderOv();});}else{renderOv();fillKo(sh.entry).then(()=>{if(S.sheet===sh)renderOv();});}}
 function liftText(){const p=OV.querySelector('.wpop'),rb=$('#rb')||$('#en'),rc=S.popRc;if(!p||!rb||!rc)return;const top=p.getBoundingClientRect().top,d=rc.bottom-(top-24);if(d>0){rb.scrollTop+=d;S.popRc={...rc,top:rc.top-d,bottom:rc.bottom-d};}}
 function vPop(){const sh=S.sheet,b=book(sh.bId),e=sh.entry,c=savedCard(sh),note=(b.notes[sh.sid]||'').trim();
- return`<div class="scrim clear" data-a=closeOv></div><div class=wpop><div class=shh><div class=hw>${esc(sh.raw)}</div><button class="star ${c?'on':''}" data-a=save>${c?'★':'☆'}</button></div>
+ return`<div class="scrim clear" data-a=closeOv></div><div class=wpop${S.shH?` style="height:${S.shH}px;max-height:none"`:''}><div class=hdl></div><div class=shh><div class=hw>${esc(sh.raw)}</div><button class="star ${c?'on':''}" data-a=save>${c?'★':'☆'}</button></div>
  ${e&&sh.lem!==sh.key?`<div class=lem>원형 <b>${esc(sh.lem)}</b> · /${e.ipa}/ · ${e.pos[0].p}</div>`:''}
  ${sh.loading?'<div class=mut style="margin-top:10px">사전 찾는 중…</div>':e?`<div class=sn>${senses(e).slice(0,3).map((k,i)=>`<span><b>${i+1}</b>${esc(k.length>60?k.slice(0,58)+'…':k)}</span>`).join('')}</div>`:`${sh.offline?'<div class=mut style="margin-top:8px">사전에 연결할 수 없어 · 인터넷 확인</div>':''}<div class=dl><i>DeepL</i>${esc(gloss(sh))}</div>`}
  ${note?`<div class=pnote>${esc(note)}</div>`:''}
  <div class=pact>${c?`<button data-a=toCard data-c=${c.id}>단어장 ›</button>`:''}<button data-a=toSheet>사전 ⌃</button></div></div>`;}
 function vSheet(){const sh=S.sheet,b=book(sh.bId),e=sh.entry,s=sentOf(b,sh.sid),c=savedCard(sh);
- let h=`<div class="scrim" data-a=closeOv></div><div class="sheet full"><div class=hdl data-a=closeOv></div><div class=shh><div class=hw>${esc(sh.raw)}</div><button class="star ${c?'on':''}" data-a=save>${c?'★':'☆'}</button></div>`;
+ let h=`<div class="scrim" data-a=closeOv></div><div class="sheet full"${S.shH?` style="height:${S.shH}px;max-height:none"`:''}><div class=hdl></div><div class=shh><div class=hw>${esc(sh.raw)}</div><button class="star ${c?'on':''}" data-a=save>${c?'★':'☆'}</button></div>`;
  if(e&&sh.lem!==sh.key)h+=`<div class=lem>원형 <b>${esc(sh.lem)}</b> · /${e.ipa}/ · ${e.pos[0].p}</div>`;
  h+=`<div class=dl><i>DeepL</i>${esc(gloss(sh))}</div><div class=sec><div class=sl>문장 · #${s.ch}</div><div class=se>${sentBold(b,s,sh.from,sh.to)}</div><div class=dl><i>DeepL</i>${esc(deeplOf(s.text))}</div>${kt(b,s.sid)?`<div class=dl><i class=mine>내 번역</i>${esc(b.ko[s.sid])}</div>`:''}`;
  h+=(sh.ai?`<div class=aibox><b>✦ AI 해석</b><br>${esc(sh.aiText||'만드는 중…')}</div>`:'<button class=ai data-a=ai>✦ AI 해석 보기</button>')+'</div>';
@@ -399,7 +399,7 @@ function csGeo(){const rb=$('#rb');if(!rb||!S.cs)return null;const a=rb.querySel
 function csPlace(){const g=csGeo();if(!g){csClear();if(S.ov==='bubble')closeOv();return;}const{ra,rz,pr,rc}=g;
  S.sel={from:S.cs.from,to:S.cs.to,rc};S.hdA={x:ra.left-pr.left,y:ra.bottom-pr.top};S.hdZ={x:rz.right-pr.left,y:rz.bottom-pr.top};
  const x=Math.max(80,Math.min(pr.width-80,rc.left+rc.width/2-pr.left));let y=rc.top-pr.top-52;if(y<70)y=rc.bottom-pr.top+34;S.bub={x,y};S.ov='bubble';renderOv();}
-function csStart(i){S.cs={from:i,to:i};csPaint();csPlace();}
+function csStart(i){S.cs={from:i,to:i};csPaint();csPlace();const clr=()=>{const g=getSelection();if(g&&g.rangeCount)g.removeAllRanges();};clr();setTimeout(clr,60);setTimeout(clr,250);}
 function csAt(x,y){const el=document.elementFromPoint(x,y),w=el&&el.closest&&el.closest('#rb .w');return w?+w.dataset.i:null;}
 OV.addEventListener('pointerdown',e=>{const h=e.target.closest('.hdg');if(!h||!S.cs)return;e.preventDefault();h.setPointerCapture(e.pointerId);S.drag=h.dataset.h;OV.classList.add('dragging');});
 OV.addEventListener('pointermove',e=>{if(!S.drag||!S.cs)return;const i=csAt(e.clientX,e.clientY-22);if(i==null)return;
@@ -407,6 +407,17 @@ OV.addEventListener('pointermove',e=>{if(!S.drag||!S.cs)return;const i=csAt(e.cl
  const ha=OV.querySelector('.hdg[data-h=a]'),hz=OV.querySelector('.hdg[data-h=z]');if(ha){ha.style.left=(g.ra.left-g.pr.left)+'px';ha.style.top=(g.ra.bottom-g.pr.top)+'px';}if(hz){hz.style.left=(g.rz.right-g.pr.left)+'px';hz.style.top=(g.rz.bottom-g.pr.top)+'px';}});
 const csEnd=()=>{if(!S.drag)return;S.drag=null;OV.classList.remove('dragging');csPlace();};OV.addEventListener('pointerup',csEnd);OV.addEventListener('pointercancel',csEnd);
 OV.addEventListener('touchstart',()=>S.touch=true,{passive:true});OV.addEventListener('touchend',()=>S.touch=false,{passive:true});OV.addEventListener('touchcancel',()=>S.touch=false,{passive:true});
+
+// ===== 아래 시트 끌어서 높이 조절 (손잡이·제목 줄) =====
+OV.addEventListener('pointerdown',e=>{const g=e.target.closest('.hdl,.shh');if(!g||e.target.closest('button'))return;const sh=g.closest('.wpop,.sheet.full');if(!sh)return;
+ const H=PH.getBoundingClientRect().height;S.shDrag={y:e.clientY,h:sh.getBoundingClientRect().height,H,el:sh,moved:false};g.setPointerCapture(e.pointerId);});
+OV.addEventListener('pointermove',e=>{const d=S.shDrag;if(!d)return;const dy=e.clientY-d.y;if(Math.abs(dy)>4)d.moved=true;const h=Math.max(80,Math.min(d.H*0.94,d.h-dy));d.el.style.maxHeight='none';d.el.style.height=h+'px';d.cur=h;});
+const shUp=()=>{const d=S.shDrag;if(!d)return;S.shDrag=null;if(!d.moved)return;const h=d.cur||d.h;
+ if(h<d.H*0.18){S.shH=null;closeOv();return;}
+ if(S.ov==='wpop'&&h>d.H*0.6){S.shH=h;S.ov='sheet';renderOv();return;}
+ if(S.ov==='sheet'&&h<d.H*0.4){S.shH=h;S.ov='wpop';renderOv();return;}
+ S.shH=h;};
+OV.addEventListener('pointerup',shUp);OV.addEventListener('pointercancel',shUp);
 let selT;document.addEventListener('selectionchange',()=>{clearTimeout(selT);selT=setTimeout(onSel,260);});
 function onSel(){if(S.cs||S.route.n!=='read'||S.edit||S.ov==='wpop'||S.ov==='sheet')return;const rb=$('#rb'),sel=getSelection();
  if(!sel.rangeCount||sel.isCollapsed){if(S.ov==='bubble'&&!S.bubPress){S.ov=null;renderOv();}return;}
@@ -492,7 +503,7 @@ const A={
  scrap:()=>{const b=book(S.route.b),{from,to}=S.sel;b.scraps.push({id:nid('s'),from,to,ch:b.toks[from].ch,text:b.toks.slice(from,to+1).map(x=>x.w).join(' '),color:b.scol[b.scraps.length%b.scol.length]});getSelection().removeAllRanges();closeOv(true);render();toast('스크랩했어 · 위 책갈피');},
  selWord:()=>{const b=book(S.route.b),{from,to,rc}=S.sel;getSelection().removeAllRanges();csClear();openPop(b.id,from,to,rc);},
  upop:t=>{if(S.swiped)return;const c=S.cards.find(x=>x.id===t.dataset.c),u=c.uses[+t.dataset.k];openPop(c.bookId,u.from,u.to,t.getBoundingClientRect());},
- toSheet:()=>{S.ov='sheet';renderOv();},
+ toSheet:()=>{S.shH=null;S.ov='sheet';renderOv();},
  toCard:t=>{const id=t.dataset.c;closeOv(true);go({n:'card',c:id});},
  closeOv:()=>closeOv(),closeOvR:()=>{closeOv(true);render();},
  save:()=>{if(S.lp){S.lp=false;return;}saveCard(S.sheet,false);renderOv();if(['read','omWork'].includes(S.route.n)){const ov=S.ov,sh=S.sheet,ps=S.popStyle;keep=null;const box=$('#rb'),st=box&&box.scrollTop;render();if(box)$('#rb').scrollTop=st;S.ov=ov;S.sheet=sh;S.popStyle=ps;renderOv();}},
@@ -532,6 +543,11 @@ async function runOCR(u){try{await loadScript('https://cdn.jsdelivr.net/npm/tess
 $('#fimg').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;readImg(f,u=>{CAP.img=u;CAP.lines=['사진에서 글자 읽는 중… (처음엔 10초쯤 걸려)'];go({n:'cap',b:CAP.b});runOCR(u);});e.target.value='';});
 $('#fcov').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;readImg(f,u=>{const ct=S.covTarget;if(ct){const b=book(ct.b);if(ct.ko){b.my.img=u;b.my.custom=true;}else b.cover.img=u;S.covTarget=null;render();S.ov='info';renderOv();}else{F.img=u;render();}});e.target.value='';});
 ['click','input','change','keyup'].forEach(ev=>PH.addEventListener(ev,saveSoon));addEventListener('pagehide',saveNow);
+
+// ===== 폰: 키보드가 올라오면 앱 전체를 보이는 영역에 맞춰 줄이기 (밀려 올라가지 않게) =====
+if(window.visualViewport){const vv=visualViewport;const fit=()=>{if(innerWidth>430){PH.style.height='';PH.style.transform='';return;}
+ PH.style.height=vv.height+'px';PH.style.transform=vv.offsetTop?`translateY(${vv.offsetTop}px)`:'';if(document.scrollingElement)document.scrollingElement.scrollTop=0;};
+ vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));fit();}
 if(location.search.includes('dbg'))window.DBG={S,go,book};
 loadState().then(()=>render());
 }

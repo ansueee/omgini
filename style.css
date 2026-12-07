@@ -6,7 +6,7 @@
 body{background:var(--page);padding:16px 0;min-height:100vh}
 .lg{max-width:393px;margin:0 auto 10px;font-size:12px;color:var(--note);line-height:1.5;text-align:center;font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif}
 #ph{position:relative;width:393px;height:852px;margin:0 auto;border-radius:44px;overflow:hidden;background:#fff;color:#2a2826;color-scheme:light;font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;letter-spacing:-.01em;box-shadow:0 0 0 1px #e4e1dd,0 10px 30px rgba(0,0,0,.08);font-size:15px;-webkit-tap-highlight-color:transparent}
-@media(max-width:430px){body{padding:0}.lg{display:none}#ph{width:100vw;height:100dvh;border-radius:0;box-shadow:none}}
+@media(max-width:430px){html,body{height:100%;overflow:hidden;overscroll-behavior:none}body{padding:0;min-height:0;position:fixed;inset:0}.lg{display:none}#ph{width:100vw;height:100dvh;border-radius:0;box-shadow:none}}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}button:disabled{opacity:.45;cursor:default}
 input,textarea{font:inherit;color:inherit}
 ::selection{background:#dbdbdb}
@@ -130,7 +130,8 @@ input,textarea{font:inherit;color:inherit}
 .pact{display:flex;gap:16px;justify-content:flex-end;margin-top:10px}.pact button{font-size:13px;font-weight:700;color:#55504b}
 .sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.12);padding:8px 22px 30px;max-height:88%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
 .sheet.full{height:88%}
-.hdl{width:44px;height:5px;border-radius:3px;background:#dcd8d3;margin:4px auto 14px;cursor:grab}
+.hdl{width:44px;height:5px;border-radius:3px;background:#dcd8d3;margin:4px auto 14px;cursor:grab;touch-action:none;position:relative}.hdl::before{content:'';position:absolute;left:-40px;right:-40px;top:-14px;bottom:-12px}
+.wpop .hdl{margin:-8px auto 10px}
 .sec{margin-top:18px;padding-top:16px;border-top:1px solid #f0ede9}
 .sl{font-size:12px;font-weight:500;color:#9a958f;margin-bottom:8px}
 .se{font-family:'Source Serif 4',Georgia,serif;font-size:16px;line-height:1.65}
@@ -202,7 +203,6 @@ input,textarea{font:inherit;color:inherit}
 
 /* 폰: 아이폰 기본 메뉴(복사·찾아보기) 대신 두 번 톡 선택 */
 .rd{touch-action:manipulation}
-@media (hover:none){.rd{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}
 .w.cs{background:rgba(42,40,38,.13);box-shadow:3px 0 0 rgba(42,40,38,.13),-3px 0 0 rgba(42,40,38,.13)}
 .hdg{position:absolute;width:30px;height:34px;margin-left:-15px;touch-action:none}
 .hdg::before{content:'';position:absolute;left:14px;top:-20px;width:2px;height:22px;background:#2a2826}
