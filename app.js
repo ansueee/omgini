@@ -203,9 +203,16 @@ function vOmShelf(){const bs=sorted();
  return`${SB}<div class=logo>옮</div><div class=row1><b>${bs.length}</b><span class=sub>내가 옮긴 책</span><span class=sp></span><button class=sort data-a=sort>⇅</button></div><div class=body><div class=grid>${bs.map(b=>{return`<div class=bk data-a=openBook data-b=${b.id} data-l=ko>${myCover(b)}<div class=bt>${esc(b.my.title||b.title)}</div></div>`;}).join('')||'<div class=empty>엶에 책을 등록하면<br>여기 한글판이 생겨.</div>'}</div></div>${tabs()}`;}
 
 // ---------- 새 책 등록 ----------
-let F;const resetF=()=>F={q:'',res:null,mode:'gen',img:null,color:'#e9e5df',title:'',author:'',pub:''};resetF();
+let F;const resetF=()=>F={tab:'info',gq:'',gres:null,q:'',res:null,mode:'gen',img:null,color:'#e9e5df',title:'',author:'',pub:''};resetF();
 function vAdd(){const prev=F.img?`<div class=cv style="background-image:url(${F.img})"></div>`:F.mode==='album'?`<div class="cv dash" data-a=pickCover>앨범에서 선택</div>`:`<div class="cv gen ${F.mode==='gen'?'dash':''}" style="background:${F.mode==='gen'?'#fff':F.color};color:${F.mode!=='gen'&&isDark(F.color)?'#fff':INK}"><span id=cvt>${esc(F.title||'제목을 입력하세요')}</span></div>`;
- return`${SB}<div class=hd><button class=ib data-a=back>‹</button><div class=t>새 책 등록</div><span class=ib></span></div><div class=body>
+ const atabs=`<div class="seg addseg"><button class="${F.tab==='info'?'on':''}" data-a=addTab data-t=info>책 정보 검색</button><button class="${F.tab==='classic'?'on':''}" data-a=addTab data-t=classic>고전 원서 불러오기</button></div>`;
+ if(F.tab==='classic')return`${SB}<div class=hd><button class=ib data-a=back>‹</button><div class=t>새 책 등록</div><span class=ib></span></div>${atabs}<div class=body>
+ <div class=fnote style="margin:0 0 12px">저작권이 끝난 고전(프로젝트 구텐베르크)은 <b>본문까지 통째로</b> 불러와. 사진 안 찍어도 돼.</div>
+ <div class=srow><input class=in id=gq placeholder="제목이나 작가 (영어로)" value="${esc(F.gq)}" enterkeyhint=search><button class="sbtn on" data-a=gsearch>검색</button></div>
+ ${F.gloading?`<div class=oload><span class=spin></span>${esc(F.gloading)}</div>`:''}
+ ${F.gres?(F.gres.length?`<div class=res>${F.gres.map((x,i)=>`<div class=ri data-a=gpick data-i=${i}><div class=rc style="background:#e9e5df;${x.img?`background-image:url(${x.img});background-size:cover;background-position:center`:''}"></div><div><div class=rt>${esc(x.title)}</div><div class=ra>${esc(x.author)}</div></div></div>`).join('')}</div>`:'<div class=ri0>찾는 고전이 없어. 영어 제목으로 다시 찾아봐.</div>'):''}
+ <div style=height:80px></div></div>${tabs()}`;
+ return`${SB}<div class=hd><button class=ib data-a=back>‹</button><div class=t>새 책 등록</div><span class=ib></span></div>${atabs}<div class=body>
  <div class=fl>책 검색</div><div class=srow><input class=in id=q placeholder="제목이나 저자로 검색" value="${esc(F.q)}"><button class="sbtn ${F.q?'on':''}" data-a=search>검색</button></div>
  ${F.searching?'<div class=oload><span class=spin></span>찾는 중</div>':''}${F.res?`<div class=res>${F.res.length?F.res.map((x,i)=>`<div class=ri data-a=pick data-i=${i}><div class=rc style="background:${x.color};${x.img?`background-image:url(${x.img});background-size:cover;background-position:center`:''}"></div><div><div class=rt>${esc(x.title)}</div><div class=ra>${esc(x.author)} · ${esc(x.pub)}</div></div></div>`).join(''):'<div class=ri0>검색 결과가 없어. 닫고 아래에 직접 적어 줘.</div>'}</div><button class=lnk data-a=closeRes>검색 닫기</button>`:
  `<div class=cvsel><button class="pl ${F.mode==='gen'?'on':''}" data-a=cmode data-m=gen>기본 표지</button><button class="pl ${F.mode==='album'?'on':''}" data-a=cmode data-m=album>앨범에서 선택</button></div><div style="width:140px;margin:0 auto">${prev}</div>
@@ -290,8 +297,56 @@ const amBooks=()=>AM.bk==='all'?S.books:S.books.filter(b=>b.id===AM.bk);
 const scrapRow=(b,sc)=>`<div class=scr data-a=goScrap data-b=${b.id} data-sc=${sc.id}><i style="background:${sc.color}"></i><div><div class=sct>${esc(sc.text)}</div><div class=scp>${esc(b.title)} · #${sc.ch}</div></div></div>`;
 function sentBold(b,s,f,t){let h='';for(let i=s.from;i<=s.to;i++)h+=(i>=f&&i<=t?`<b>${esc(b.toks[i].w)}</b>`:esc(b.toks[i].w))+' ';return h;}
 function memoItems(b,all){return b.sents.filter(s=>(b.notes[s.sid]||'').trim()).map(s=>`<div class="use tap" data-a=goSid data-b=${b.id} data-sid="${s.sid}" data-f=${s.from} data-t=${s.to}><div class=ue>${esc(s.text)}</div><div class=nt>${esc(b.notes[s.sid])}</div>${all?`<div class=mloc>${esc(b.title)} · #${s.ch}</div>`:''}</div>`).join('');}
-let Q={i:0,ans:null};
-function vQuiz(bs){const qs=[];S.cards.filter(c=>bs.some(b=>b.id===c.bookId)).forEach(c=>c.uses.forEach(u=>qs.push({c,u})));
+let Q={mode:null,i:0,ans:null};
+
+// ===== 퀴즈: 들어가서 원하는 방식 고르기 =====
+const QZ=[
+ {k:'cloze',t:'빈칸 채우기',d:'책 문장 속 빈칸에 내 단어장 단어 쓰기 (첫 글자 힌트)'},
+ {k:'listen',t:'듣고 받아쓰기',d:'문장을 듣고 빈칸에 들린 단어 쓰기'},
+ {k:'back',t:'거꾸로 옮기기',d:'내가 옮긴 한글 문장 보고 원문 떠올리기'},
+ {k:'scene',t:'장면 맞히기',d:'이 단어를 어느 장면에서 만났는지 고르기'},
+ {k:'nuance',t:'뉘앙스 고르기',d:'장면에 딱 맞는 원문 표현 고르기'},
+ {k:'shadow',t:'따라 말하기',d:'대사를 듣고 따라 말하면 몇 % 맞았는지'}];
+const qnz=w=>String(w).toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9']/g,'');
+const qMix=(n,i)=>((i*7)+3)%Math.max(1,n);
+function qPools(bs){const uses=[];S.cards.filter(c=>bs.some(b=>b.id===c.bookId)).forEach(c=>c.uses.forEach(u=>{if(!u.via)uses.push({c,u});}));
+ const back=[];bs.forEach(b=>b.sents.forEach(s=>{if(kt(b,s.sid))back.push({b,s});}));
+ const shadow=[];bs.forEach(b=>b.sents.forEach(s=>{const n=s.text.split(' ').length;if(/[“"]/.test(s.text)&&n>=3&&n<=22)shadow.push({b,s});}));
+ if(!shadow.length)bs.forEach(b=>b.sents.forEach(s=>{const n=s.text.split(' ').length;if(n>=4&&n<=16)shadow.push({b,s});}));
+ return{cloze:uses,listen:uses,scene:uses,nuance:uses,back,shadow};}
+function qBlankSent(b,s,u,show){let t='';for(let i=s.from;i<=s.to;i++){if(i===u.from){t+=`<span class=blank>${show?esc(u.form):'　　　　'}</span> `;i=u.to;continue;}t+=esc(b.toks[i].w)+' ';}return t;}
+function qHead(title,i,n){return`<div class=qtop><button class=lnk data-a=qhub>‹ 퀴즈 고르기</button><span>${i+1} / ${n}</span></div><div class=qtt>${title}</div>`;}
+function vQuiz(bs){const P=qPools(bs);
+ if(!Q.mode)return`<div class=qhub>${QZ.map(q=>{const n=(P[q.k]||[]).length;return`<button class="qcard${n?'':' off'}" data-a=qgo data-k=${q.k}><b>${q.t}</b><span>${q.d}</span><i>${n?n+'문제':q.k==='back'?'옮긴 문장이 있으면 생겨':'단어를 저장하면 생겨'}</i></button>`;}).join('')}</div>`;
+ if(Q.mode==='nuance')return`<button class=lnk data-a=qhub style="margin-bottom:8px">‹ 퀴즈 고르기</button>`+qNuance(bs);
+ const L=P[Q.mode]||[];if(!L.length)return`<button class=lnk data-a=qhub>‹ 퀴즈 고르기</button><div class=empty>아직 문제가 없어.</div>`;
+ const it=L[qMix(L.length,Q.i)],n=L.length,done=Q.ans!=null,nxt=done?'<button class=cta data-a=qn>다음 문제</button>':'';
+ if(Q.mode==='cloze'||Q.mode==='listen'){const{c,u}=it,b=book(c.bookId),s=sentOf(b,u.sid),ok=done&&qnz(Q.ans)===qnz(u.form);
+  const hint=u.form.replace(/[A-Za-z]/g,'_').replace(/^_/,u.form[0]);
+  return qHead(Q.mode==='cloze'?'빈칸에 들어갈 말은?':'듣고 빈칸 채우기',Q.i,n)+(Q.mode==='listen'?`<div class=qplay><button class=qsay data-a=qsay data-r=0.75>🔊 천천히</button><button class=qsay data-a=qsay data-r=1>🔊 보통</button></div>`:'')
+   +`<div class=qs>${qBlankSent(b,s,u,done)}</div>${Q.mode==='cloze'?`<div class=qhint>힌트 · ${esc(hint)} · ${esc(c.gloss)}</div>`:`<div class=qhint>힌트 · ${u.form.length}글자</div>`}
+   ${done?`<div class=qres><b>${ok?'맞아!':'아쉽다'}</b> 정답은 <b>${esc(u.form)}</b>${ok?'':` (쓴 답: ${esc(Q.ans)||'—'})`}<br><span class=sub>${esc(b.title)} · #${s.ch}</span> <button class=lnk data-a=qsay data-r=0.9>🔊 문장 듣기</button></div>${nxt}`
+   :`<div class=srow style="margin-top:14px"><input class=in id=qin placeholder="여기에 쓰기" autocapitalize=off autocomplete=off spellcheck=false enterkeyhint=done><button class="sbtn on" data-a=qchk>확인</button></div><button class=lnk data-a=qskip style="margin-top:8px">모르겠어 · 정답 보기</button>`}`;}
+ if(Q.mode==='back'){const{b,s}=it;return qHead('내 한글 문장 → 원문은?',Q.i,n)+`<div class="qs ko">${esc(b.ko[s.sid])}</div>`
+   +(done?`<div class=qres><div class=qen>${esc(s.text)}</div><button class=lnk data-a=qsay data-r=0.9>🔊 원문 듣기</button><div class=qself><button class=qb data-a=qself data-v=1>떠올렸어</button><button class=qb data-a=qself data-v=0>못 떠올렸어</button></div></div>`
+   :`<div class=fnote style="margin:12px 0">머릿속으로(또는 소리 내서) 영어로 말해 보고 확인해 봐</div><button class=cta data-a=qskip>원문 보기</button>`);}
+ if(Q.mode==='scene'){const{c,u}=it,b=book(c.bookId),s=sentOf(b,u.sid),si=b.sents.indexOf(s),N=b.sents.length;
+  const others=[7,15,23,31].map(d=>b.sents[(si+d)%N]).filter(x=>x&&x.sid!==s.sid&&x.text.split(' ').length>4).slice(0,2);
+  const opts=[s,...others].map((x,k)=>[(k*5+Q.i*3)%7,x]).sort((a,z)=>a[0]-z[0]).map(x=>x[1]);
+  const cut=t=>{const w=t.split(' ');return esc(w.length>18?w.slice(0,18).join(' ')+' …':t);};
+  return qHead(`<span class=qw>${esc(c.lemma)}</span> 를 만난 장면은?`,Q.i,n)+`<div class=qlist>${opts.map((x,k)=>`<button class="qrow ${done?(x===s?'ok':k===Q.ans?'no':''):''}" data-a=qa data-k=${k}>${cut(x.text)}</button>`).join('')}</div>`
+   +(done?`<div class=qres><b>${opts[Q.ans]===s?'맞아!':'아쉽다'}</b> ${esc(c.lemma)} · ${esc(c.gloss)}<br><span class=sub>${esc(b.title)} · #${s.ch}</span></div>${nxt}`:'');}
+ if(Q.mode==='shadow'){const{b,s}=it;const R=window.SpeechRecognition||window.webkitSpeechRecognition;let res='';
+  if(done){const tw=s.text.split(' '),said=String(Q.ans).split(/\s+/).map(qnz),pool=said.slice();let hit=0;
+   const marked=tw.map(w=>{const k=pool.indexOf(qnz(w));if(k>=0&&qnz(w)){pool.splice(k,1);hit++;return esc(w);}return qnz(w)?`<span class=miss>${esc(w)}</span>`:esc(w);}).join(' ');
+   const tot=tw.filter(w=>qnz(w)).length,pc=Math.round(hit/Math.max(1,tot)*100);
+   res=`<div class=qres><b class=qpc>${pc}%</b> ${pc>=90?'완벽해!':pc>=70?'거의 다 왔어':'한 번 더!'}<div class=qen style="margin-top:8px">${marked}</div><div class=sub style="margin-top:6px">들린 말: ${esc(Q.ans)||'—'}</div></div><div class=qself><button class=qb data-a=qmic>🎙 다시</button><button class=qb data-a=qn>다음 문장</button></div>`;}
+  return qHead('듣고 따라 말하기',Q.i,n)+`<div class=qs>${esc(s.text)}</div><div class=qplay><button class=qsay data-a=qsay data-r=0.75>🔊 천천히</button><button class=qsay data-a=qsay data-r=1>🔊 보통</button></div>`
+   +(R?(done?res:`<button class="cta qmicb${Q.rec?' rec':''}" data-a=qmic>${Q.rec?'듣는 중… 말해 봐':'🎙 따라 말하기'}</button>`):'<div class=fnote>이 브라우저는 음성 인식을 지원하지 않아 · 아이폰 사파리에서 해 봐</div>');}
+ return'';}
+function qCur(){const bs=amBooks(),P=qPools(bs),L=P[Q.mode]||[];return L.length?L[qMix(L.length,Q.i)]:null;}
+function qSent(){const it=qCur();if(!it)return'';if(it.s)return it.s.text;const b=book(it.c.bookId);return sentOf(b,it.u.sid).text;}
+function qNuance(bs){const qs=[];S.cards.filter(c=>bs.some(b=>b.id===c.bookId)).forEach(c=>c.uses.forEach(u=>qs.push({c,u})));
  if(!qs.length)return'<div class=empty>단어를 저장하면 뉘앙스 퀴즈가 생겨.</div>';
  const{c,u}=qs[Q.i%qs.length],b=book(c.bookId),s=sentOf(b,u.sid);let txt='';
  for(let i=s.from;i<=s.to;i++){if(i===u.from){txt+=`<span class=blank>${Q.ans!=null?esc(u.form):'　　　　'}</span> `;i=u.to;continue;}txt+=esc(b.toks[i].w)+' ';}
@@ -505,7 +560,7 @@ function after(r,b){
   else{const p0=b.lastOm||b.pos;if(p0){scrollToSid(en,p0,0.3);const t=ko.querySelector(`[data-sid="${p0}"]`);if(t)ko.scrollTop=t.offsetTop-ko.clientHeight*0.3;}refreshOm(b);updBar(b);
    ko.addEventListener('scroll',()=>{const sid=anchorSid(ko,0.3);if(sid){b.pos=sid;scrollToSid(en,sid,0.3);en.querySelectorAll('.s').forEach(s=>s.classList.toggle('act',s.dataset.sid===sid));updBar(b);}});}
   swipe(en,dx=>toMode(b,dx>0?'yeom':'ko'));}
- if(r.n==='add')$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)A.search();});
+ 
 }
 function toMode(b,m){closeOv(true);getSelection().removeAllRanges();S.memo=false;S.ed=null;S.edit=false;S.route={n:m==='yeom'?'read':m==='om'?'omWork':'kr',b:b.id,sid:b.pos};render();}
 
@@ -563,6 +618,16 @@ const A={
  delNo:()=>{S.ov='info';renderOv();},
  delYes:()=>{const id=S.route.b;S.books=S.books.filter(x=>x.id!==id);S.cards=S.cards.filter(c=>c.bookId!==id);closeOv(true);S.hist=[];go({n:'shelf'});S.hist=[];toast('책을 삭제했어');saveSoon();},
  say:()=>{const sh=S.sheet;if(!sh)return;const e=sh.entry;say(sh.raw,e&&sh.lem===sh.key?e.au:(e&&sh.raw.toLowerCase()===sh.lem?e.au:''));},
+ addTab:t=>{F.tab=t.dataset.t;render();},
+ gsearch:async()=>{const inp=$('#gq'),q=(inp&&inp.value||'').trim();F.gq=q;if(!q){toast('검색어를 적어 줘');return;}F.gres=null;F.gloading='찾는 중';render();
+  try{const r=await fetch('/api/gsearch?q='+encodeURIComponent(q));const j=await r.json();F.gres=j.items||[];if(!F.gres.length&&j.err)toast('검색 실패 · '+j.err);}catch(e){F.gres=[];toast('검색 실패 · 인터넷 확인');}F.gloading=null;render();},
+ gpick:async t=>{const x=(F.gres||[])[+t.dataset.i];if(!x||F.gloading)return;F.gloading=`‘${x.title}’ 본문 불러오는 중`;render();
+  try{const r=await fetch('/api/gtext?id='+x.id);const j=await r.json();if(!r.ok||!j.text)throw new Error(j.error||r.status);
+   const{chs,cut}=splitBook(j.text);if(!chs.length)throw new Error('본문을 못 나눴어');
+   const b=mkBook({title:j.title||x.title,author:j.author||x.author,pub:'Project Gutenberg',img:j.img||x.img,color:['#e9d8c4','#c9d6c3','#d7d3e8','#f0d9a8','#cfe0e8'][U%5]});
+   chs.forEach((c,k)=>addParas(b,k+1,c.sub,c.paras));F.gloading=null;saveSoon();S.hist=[];go({n:'book',b:b.id,lang:'en'});S.hist=[{n:'shelf'}];
+   toast(cut?`앞부분 ${chs.length}챕터까지 불러왔어 (긴 책이라 나눠 담았어)`:`${chs.length}챕터 불러왔어`);}
+  catch(e){F.gloading=null;render();toast('불러오기 실패 · '+String(e.message||e).slice(0,50));}},
  toSheet:()=>{S.shH=null;S.ov='sheet';renderOv();},
  toCard:t=>{const id=t.dataset.c;closeOv(true);go({n:'card',c:id});},
  closeOv:()=>closeOv(),closeOvR:()=>{closeOv(true);render();},
@@ -575,19 +640,28 @@ const A={
  scolMenu:()=>{S.ov='scol';renderOv();},
  scolDel:t=>{const b=book(S.route.b);if(b.scol.length<=1){toast('한 색은 남겨 둬');return;}b.scol.splice(+t.dataset.i,1);renderOv();},
  setBg:t=>{book(S.route.b).my.bg=t.dataset.c;closeOv(true);render();S.ov='bgMenu';renderOv();},
- amSeg:t=>{AM.seg=t.dataset.s;Q={i:0,ans:null};render();},amBk:t=>{AM.bk=t.dataset.k;Q={i:0,ans:null};render();},
+ amSeg:t=>{AM.seg=t.dataset.s;Q={mode:null,i:0,ans:null};render();},amBk:t=>{AM.bk=t.dataset.k;Q={mode:Q.mode,i:0,ans:null};render();},
  card:t=>go({n:'card',c:t.dataset.c}),
  cAlt:async t=>{const c=S.cards.find(x=>x.id===t.dataset.c);if(!CA[c.id]){const b=book(c.bookId);toast('표현 만드는 중…');await ensureAlts(c.lemma,c.uses[0].form,sentOf(b,c.uses[0].sid).text);if(!ALT[c.lemma]&&!CACHE.alt[c.lemma]&&API.ai){toast('AI가 답을 못 했어 · '+(API.err||'').slice(0,60));return;}}CA[t.dataset.c]=3;const bd=$('.body'),st=bd.scrollTop;render();$('.body').scrollTop=st+60;},
  cardDict:t=>{const c=S.cards.find(x=>x.id===t.dataset.c),u=c.uses[0];S.sheet=Object.assign({bId:c.bookId,ai:false,alts:0},lookup(book(c.bookId),u.from,u.to));S.ov='sheet';renderOv();},
  goSid:t=>{const b=book(t.dataset.b);b.pos=t.dataset.sid;const s=sentOf(b,t.dataset.sid);go({n:'read',b:b.id,sid:t.dataset.sid,fl:[+(t.dataset.f??s.from),+(t.dataset.t??s.to)]});},
  goScrap:t=>go({n:'read',b:t.dataset.b,sc:t.dataset.sc}),
- qa:t=>{if(Q.ans!=null)return;Q.ans=+t.dataset.k;render();},qn:()=>{Q.i++;Q.ans=null;render();}
+ qhub:()=>{Q={mode:null,i:0,ans:null};render();},
+ qgo:t=>{Q={mode:t.dataset.k,i:0,ans:null};render();if(Q.mode==='listen')setTimeout(()=>tts(qSent(),0.85),200);},
+ qchk:()=>{const v=($('#qin')||{}).value||'';Q.ans=v.trim();render();},
+ qskip:()=>{Q.ans='';render();},
+ qself:t=>{Q.score=(Q.score||0)+(+t.dataset.v);A.qn();},
+ qsay:t=>tts(qSent(),+t.dataset.r||0.9),
+ qmic:()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return;speechSynthesis&&speechSynthesis.cancel();const r=new R();r.lang='en-US';r.interimResults=false;r.maxAlternatives=1;
+  r.onresult=e=>{Q.ans=e.results[0][0].transcript;Q.rec=false;render();};r.onerror=e=>{Q.rec=false;render();toast(e.error==='not-allowed'?'마이크 권한을 허용해 줘':'잘 못 들었어 · 다시 눌러 줘');};r.onend=()=>{if(Q.rec){Q.rec=false;render();}};
+  Q.ans=null;Q.rec=true;render();try{r.start();}catch(e){Q.rec=false;render();}},
+ qa:t=>{if(Q.ans!=null)return;Q.ans=+t.dataset.k;render();},qn:()=>{Q.i++;Q.ans=null;Q.rec=false;render();if(Q.mode==='listen')setTimeout(()=>tts(qSent(),0.85),200);}
 };
 // 'edit' 은 두 곳에서 씀: 메뉴의 원문 고치기 / 옮의 문장 누르기
 const editOrig=A.edit;A.edit=t=>{if(S.route.n==='omWork'){const b=book(S.route.b);if(S.swiped)return;setEd(b,t.dataset.sid);if($('#edx'))$('#edx').focus();return;}editOrig(t);};
 PH.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t||!PH.contains(t))return;const f=A[t.dataset.a];if(f)f(t,e);});
 PH.addEventListener('change',e=>{if(e.target.id==='scadd'){book(S.route.b).scol.push(e.target.value);renderOv();}});
-PH.addEventListener('keydown',e=>{if(e.target.id==='q'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur();A.search();}if(e.target.id==='iq'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur();A.isearch();}});
+PH.addEventListener('keydown',e=>{if(e.target.id==='q'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur();A.search();}if(e.target.id==='iq'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur();A.isearch();}if(e.target.id==='gq'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur();A.gsearch();}if(e.target.id==='qin'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();A.qchk();}});
 PH.addEventListener('input',e=>{const t=e.target;
  if(t.id==='q'){F.q=t.value;const sb=$('.sbtn');if(sb)sb.classList.toggle('on',!!t.value);}
  if(t.dataset.f){F[t.dataset.f]=t.value;if(t.dataset.f==='title'&&$('#cvt'))$('#cvt').textContent=t.value||'제목을 입력하세요';}
@@ -600,6 +674,24 @@ const readImg=(f,cb)=>{const r=new FileReader();r.onload=()=>cb(r.result);r.read
 function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`))return res();const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});}
 function shrinkImg(u,max,gray){return new Promise(res=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');if(gray)x.filter='grayscale(1) contrast(1.25)';x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.85));};im.onerror=()=>res(u);im.src=u;});}
 const cleanLines=t=>String(t||'').replace(/```[a-z]*|```/g,'').split('\n').map(x=>x.trim()).filter(Boolean);
+
+// ===== 고전 원서 본문 → 챕터 나누기 =====
+function splitBook(text,maxWords=30000){const paras=text.replace(/\r/g,'').split(/\n\s*\n+/).map(p=>p.replace(/\s*\n\s*/g,' ').replace(/_([^_]+)_/g,'$1').replace(/\s+/g,' ').trim()).filter(Boolean);
+ const strong=p=>p.length<90&&/^(chapter|stave|letter|book|part)\s+([ivxlc]+|\d+|[a-z]+)\b/i.test(p);
+ const ns=paras.filter(strong).length,useStrong=ns>=2;
+ let chs=[],cur=null,words=0,cut=false,started=!useStrong,lastHead=false;
+ const start=sub=>{cur={sub,paras:[]};chs.push(cur);};
+ for(const p of paras){if(words>maxWords){cut=true;break;}
+  if(useStrong&&strong(p)){started=true;start(p);lastHead=true;continue;}
+  if(!started)continue;
+  // 제목 바로 다음의 짧은 줄 = 소제목
+  if(lastHead&&cur&&!cur.paras.length&&p.length<60&&!/[.!?”"]$/.test(p)){cur.sub+=' '+p;lastHead=false;continue;}
+  lastHead=false;
+  if(!cur||(!useStrong&&cur.paras.length>=30))start('');
+  if(p.split(' ').length<3&&!/[.!?”"]$/.test(p))continue;
+  cur.paras.push(p);words+=p.split(' ').length;}
+ chs=chs.filter(c=>c.paras.length);
+ chs.forEach(c=>{c.sub=c.sub.replace(/^(chapter|stave|letter|book|part)\s+([ivxlc]+|\d+|[a-z]+)\b[.:]?\s*/i,'').replace(/[.]$/,'').slice(0,40);});return{chs,cut};}
 async function bookSearch(q){let items=[],err='';
   const gb=j=>(j.items||[]).map(it=>{const v=it.volumeInfo||{};return{title:(v.title||'')+(v.subtitle?': '+v.subtitle:''),author:(v.authors||[]).join(', '),pub:v.publisher||(v.publishedDate||'').slice(0,4),img:((v.imageLinks||{}).thumbnail||'').replace('http://','https://')};});
   const ol=j=>(j.docs||[]).map(d=>({title:(d.title||'')+(d.subtitle?': '+d.subtitle:''),author:(d.author_name||[]).slice(0,2).join(', '),pub:(d.publisher||[])[0]||(d.first_publish_year?String(d.first_publish_year):''),img:d.cover_i?`https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg`:''}));

@@ -83,6 +83,37 @@ export default {
         return json({ deepl: { used, limit, percent: limit ? Math.round(used / limit * 1000) / 10 : null } });
       }
 
+      if (url.pathname === '/api/gsearch') {
+        // 고전 원서(프로젝트 구텐베르크) 검색 — Gutendex
+        const q = (url.searchParams.get('q') || '').trim().slice(0, 120);
+        if (!q) return json({ items: [] });
+        const r = await fetch('https://gutendex.com/books?languages=en&search=' + encodeURIComponent(q), { headers: { 'User-Agent': 'omgini (student project)' } });
+        if (!r.ok) return json({ items: [], err: 'gutendex ' + r.status });
+        const j = await r.json();
+        const items = (j.results || []).filter(b => Object.keys(b.formats || {}).some(k => k.startsWith('text/plain'))).slice(0, 15)
+          .map(b => ({ id: b.id, title: b.title, author: (b.authors || []).map(a => a.name.split(', ').reverse().join(' ')).join(', '), img: (b.formats || {})['image/jpeg'] || '', dl: b.download_count || 0 }));
+        return json({ items });
+      }
+
+      if (url.pathname === '/api/gtext') {
+        // 고전 원서 본문 가져오기 (구텐베르크 머리말·라이선스 잘라냄)
+        const id = parseInt(url.searchParams.get('id') || '', 10);
+        if (!id) return json({ error: 'bad id' }, 400);
+        const m = await fetch('https://gutendex.com/books/' + id, { headers: { 'User-Agent': 'omgini (student project)' } });
+        if (!m.ok) return json({ error: 'gutendex ' + m.status }, 502);
+        const b = await m.json(), f = b.formats || {};
+        const key = ['text/plain; charset=utf-8', 'text/plain; charset=us-ascii', 'text/plain'].find(k => f[k]) || Object.keys(f).find(k => k.startsWith('text/plain'));
+        if (!key) return json({ error: 'no text' }, 404);
+        const t = await fetch(f[key].replace('http://', 'https://'), { headers: { 'User-Agent': 'omgini (student project)' } });
+        if (!t.ok) return json({ error: 'gutenberg ' + t.status }, 502);
+        let text = (await t.text()).replace(/\r\n?/g, '\n');
+        const a = text.search(/\*\*\*\s*START OF (THE|THIS) PROJECT GUTENBERG[^\n]*\n/i);
+        if (a >= 0) text = text.slice(text.indexOf('\n', a) + 1);
+        const z = text.search(/\*\*\*\s*END OF (THE|THIS) PROJECT GUTENBERG/i);
+        if (z >= 0) text = text.slice(0, z);
+        return json({ title: b.title, author: (b.authors || []).map(x => x.name.split(', ').reverse().join(' ')).join(', '), img: f['image/jpeg'] || '', text });
+      }
+
       if (url.pathname === '/api/books') {
         const q = (url.searchParams.get('q') || '').trim().slice(0, 120);
         if (!q) return json({ items: [] });
