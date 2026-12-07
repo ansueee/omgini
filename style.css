@@ -72,7 +72,7 @@ input,textarea{font:inherit;color:inherit}
 .chp.k{font-family:'Noto Serif KR',serif}
 /* 텍스트 선택 */
 .scrim{position:absolute;inset:0;background:rgba(30,28,26,.28)}.scrim.clear{background:transparent}.scrim.w{background:rgba(255,255,255,.7)}
-.fabm{position:absolute;left:0;right:0;bottom:100px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:0 20px}
+.fabm{position:absolute;left:0;right:0;bottom:168px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:0 20px}
 .bp{background:#2a2826;color:#fff;border-radius:999px;padding:16px 22px;font-size:15px;font-weight:700;box-shadow:0 6px 16px rgba(0,0,0,.2)}
 .bp.lt2{background:#fff;color:#2a2826;border:1.5px solid #e3dfda;box-shadow:none;font-size:13px;padding:10px 16px}
 .fnote{font-size:11px;color:#9a958f;text-align:center;width:100%;margin-top:4px;line-height:1.5}
@@ -229,3 +229,5 @@ input,textarea{font:inherit;color:inherit}
 .hdg{will-change:transform}
 .oload{display:flex;align-items:center;gap:10px;padding:18px 4px;font-size:14px;color:#8a8580}
 .spin{width:16px;height:16px;border-radius:50%;border:2px solid #e3dfda;border-top-color:#2a2826;animation:spin .8s linear infinite;flex:none}@keyframes spin{to{transform:rotate(360deg)}}
+.scanhow{background:#f6f4f1;border-radius:12px;padding:14px 16px;margin:4px 0 14px;font-size:13px;line-height:1.6;color:#55504b}.scanhow ol{margin:6px 0 4px 18px}.scanhow b{color:#2a2826}
+.bk img,.cv,.rc{content-visibility:auto}

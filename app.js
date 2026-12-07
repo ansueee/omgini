@@ -188,7 +188,7 @@ function vShelf(){const bs=sorted();
  return`${SB}<div class=logo>옮긴이</div><div class=row1><button class=plus data-a=goAdd>+</button><b>${bs.length}권</b><span class=sp></span><button class=sort data-a=sort title="정렬">⇅</button></div>
  <div class=body><div class=grid>${bs.map(b=>`<div class=bk data-a=openBook data-b=${b.id} data-l=en>${coverHTML(b)}<div class=bt>${esc(b.title)}</div><div class=ba>${esc(b.author)}</div></div>`).join('')}</div></div>${tabs()}`;}
 function vOmShelf(){const bs=sorted();
- return`${SB}<div class=logo>옮</div><div class=row1><b>${bs.length}권</b><span class=sub>내가 옮긴 책</span><span class=sp></span><button class=sort data-a=sort>⇅</button></div><div class=body><div class=grid>${bs.map(b=>{const N=b.sents.length,d=doneCount(b);return`<div class=bk data-a=openBook data-b=${b.id} data-l=ko>${myCover(b)}<div class=bt>${esc(b.my.title||b.title)}</div><div class=ba>${!N?'아직 원문 없음':d===N?'다 옮김':`${d} / ${N} 문장`}</div></div>`;}).join('')||'<div class=empty>엶에 책을 등록하면<br>여기 한글판이 생겨.</div>'}</div></div>${tabs()}`;}
+ return`${SB}<div class=logo>옮</div><div class=row1><b>${bs.length}권</b><span class=sub>내가 옮긴 책</span><span class=sp></span><button class=sort data-a=sort>⇅</button></div><div class=body><div class=grid>${bs.map(b=>{return`<div class=bk data-a=openBook data-b=${b.id} data-l=ko>${myCover(b)}<div class=bt>${esc(b.my.title||b.title)}</div></div>`;}).join('')||'<div class=empty>엶에 책을 등록하면<br>여기 한글판이 생겨.</div>'}</div></div>${tabs()}`;}
 
 // ---------- 새 책 등록 ----------
 let F;const resetF=()=>F={q:'',res:null,mode:'gen',img:null,color:'#e9e5df',title:'',author:'',pub:''};resetF();
@@ -226,8 +226,9 @@ function vCap(){const lbl=CAP.a==null?'시작 줄을 눌러 줘':CAP.z==null?'�
  <button class=addb data-a=capAdd ${CAP.a==null?'disabled':''}>${lbl}</button>
  <div class=fl>선택한 텍스트 <span class=sub>· 추가할 때마다 줄바꿈 = 새 문단</span></div><textarea class="in ta" id=capt placeholder="위에서 줄을 골라 추가하거나 직접 고쳐 써">${esc(CAP.txt)}</textarea>
  ${chFields()}<div style=height:100px></div></div><button class="fab txt" data-a=capDone>완료</button>`;}
-function vMan(){return`${SB}<div class=hd><button class=ib data-a=back>‹</button><div class=t>직접 입력</div><span class=ib></span></div><div class=body>
- <div class=fl>원문 <span class=sub>· 줄바꿈 = 새 문단</span></div><textarea class="in ta" id=capt style="min-height:260px" placeholder="영어 원문을 붙여 넣거나 적어 줘">${esc(CAP.txt)}</textarea>
+function vMan(){return`${SB}<div class=hd><button class=ib data-a=back>‹</button><div class=t>${S.scan?'카메라':'직접 입력'}</div><span class=ib></span></div><div class=body>
+ ${S.scan?`<div class=scanhow><b>카메라로 읽는 법</b><ol><li>아래 빈칸을 한 번 누르기</li><li>위에 뜨는 메뉴에서 <b>텍스트 스캔</b> (카메라 모양) 누르기</li><li>책을 비추고 읽을 부분이 노랗게 잡히면 <b>입력</b></li></ol><div class=sub>여러 쪽이면 칸 끝을 누르고 반복하면 이어 붙어.</div></div>`:''}
+ <div class=fl>원문 <span class=sub>· 줄바꿈 = 새 문단</span></div><textarea class="in ta" id=capt style="min-height:260px" placeholder="${S.scan?'여기를 눌러 텍스트 스캔':'영어 원문을 붙여 넣거나 적어 줘'}">${esc(CAP.txt)}</textarea>
  ${chFields()}<div style=height:100px></div></div><button class="fab txt" data-a=capDone>완료</button>`;}
 
 // ---------- 읽기 공통 ----------
@@ -519,7 +520,7 @@ const A={
  chOpen:t=>{const b=book(S.route.b),s=b.sents.find(x=>x.ch===+t.dataset.n);if(!s)return;b.pos=s.sid;go(S.route.lang==='ko'?(doneCount(b)?{n:'kr',b:b.id,sid:s.sid}:{n:'omWork',b:b.id}):{n:'read',b:b.id,sid:s.sid});},
  fab:()=>{S.ov='fab';renderOv();},
  src:t=>{const b=book(S.route.b),last=b.chs[b.chs.length-1];CAP={lines:OCR,a:null,z:null,txt:'',n:last?last.n:1,sub:last?last.sub:'',img:null,b:b.id};const s=t.dataset.s;
-  if(s==='man'){go({n:'manual',b:b.id});return;}if(s==='demo'){go({n:'cap',b:b.id});return;}
+  if(s==='man'||s==='cam'){S.scan=s==='cam';closeOv(true);go({n:'manual',b:b.id});return;}
   const f=$('#fimg');if(s==='cam')f.setAttribute('capture','environment');else f.removeAttribute('capture');closeOv();f.click();},
  ol:t=>{saveCap();const i=+t.dataset.i;if(CAP.a==null||CAP.z!=null){CAP.a=i;CAP.z=null;}else CAP.z=i;const sc=$('.body').scrollTop;render();$('.body').scrollTop=sc;},
  capAdd:()=>{saveCap();const add=capRange();if(!add)return;CAP.txt=(CAP.txt.trim()?CAP.txt.trim()+'\n':'')+add;CAP.a=CAP.z=null;const sc=$('.body').scrollTop;render();$('.body').scrollTop=sc;toast('추가했어 · 새 문단');},
@@ -586,7 +587,7 @@ async function runOCR(u){let lines=[];
  if(!lines.length){try{CAP.loading='사진에서 글자 읽는 중 (처음엔 10초쯤 걸려)';if(S.route.n==='cap')render();await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');const g=await shrinkImg(u,2000,true);const{data}=await Tesseract.recognize(g,'eng');lines=cleanLines(data.text).filter(x=>/[A-Za-z]{2}/.test(x));}catch(e){lines=['(OCR을 불러오지 못했어 · 인터넷 확인)'];}}
  CAP.loading=null;CAP.lines=lines.length?lines:['(글자를 못 읽었어 · 직접 입력해 줘)']; if(S.route.n==='cap'){saveCap();const sc=$('.body')?.scrollTop;render();if($('.body'))$('.body').scrollTop=sc;}}
 $('#fimg').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;readImg(f,u=>{CAP.img=u;CAP.lines=[];CAP.loading='사진에서 글자 읽는 중';go({n:'cap',b:CAP.b});runOCR(u);});e.target.value='';});
-$('#fcov').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;readImg(f,u=>{const ct=S.covTarget;if(ct){const b=book(ct.b);if(ct.ko){b.my.img=u;b.my.custom=true;}else b.cover.img=u;S.covTarget=null;render();S.ov='info';renderOv();}else{F.img=u;render();}});e.target.value='';});
+$('#fcov').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;readImg(f,async u0=>{const u=await shrinkImg(u0,640,false);const ct=S.covTarget;if(ct){const b=book(ct.b);if(ct.ko){b.my.img=u;b.my.custom=true;}else b.cover.img=u;S.covTarget=null;render();S.ov='info';renderOv();}else{F.img=u;render();}});e.target.value='';});
 ['click','input','change','keyup'].forEach(ev=>PH.addEventListener(ev,saveSoon));addEventListener('pagehide',saveNow);
 
 // ===== 폰: 키보드가 올라오면 앱 전체를 보이는 영역에 맞춰 줄이기 (밀려 올라가지 않게) =====
@@ -594,5 +595,5 @@ if(window.visualViewport){const vv=visualViewport;const fit=()=>{if(innerWidth>4
  PH.style.height=vv.height+'px';PH.style.transform=vv.offsetTop?`translateY(${vv.offsetTop}px)`:'';if(document.scrollingElement)document.scrollingElement.scrollTop=0;};
  vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));fit();}
 if(location.search.includes('dbg'))window.DBG={S,go,book,dictFetch,CACHE};
-loadState().then(()=>render());
+loadState().then(async()=>{render();let ch=false;for(const b of S.books)for(const c of [b.cover,b.my]){if(c&&c.img&&c.img.startsWith('data:')&&c.img.length>250000){c.img=await shrinkImg(c.img,640,false);ch=true;}}if(ch){saveSoon();render();}});
 }
