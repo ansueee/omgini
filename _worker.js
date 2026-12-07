@@ -76,15 +76,15 @@ export default {
       if (url.pathname === '/api/books') {
         const q = (url.searchParams.get('q') || '').trim().slice(0, 120);
         if (!q) return json({ items: [] });
-        let items = [], via = '';
+        let items = [], via = '', lastErr = '';
         try {
           const r = await fetch('https://www.googleapis.com/books/v1/volumes?maxResults=15&printType=books&q=' + encodeURIComponent(q) + (env.BOOKS_KEY ? '&key=' + env.BOOKS_KEY : ''));
           if (r.ok) {
             const j = await r.json();
             items = (j.items || []).map(it => { const v = it.volumeInfo || {}; return { title: (v.title || '') + (v.subtitle ? ': ' + v.subtitle : ''), author: (v.authors || []).join(', '), pub: v.publisher || (v.publishedDate || '').slice(0, 4), img: ((v.imageLinks || {}).thumbnail || '').replace('http://', 'https://') }; });
             via = 'google';
-          }
-        } catch (e) {}
+          } else lastErr = 'google ' + r.status;
+        } catch (e) { lastErr = 'google ' + e.message; }
         if (!items.length) {
           try {
             const r = await fetch('https://openlibrary.org/search.json?limit=15&fields=title,subtitle,author_name,publisher,first_publish_year,cover_i&q=' + encodeURIComponent(q), { headers: { 'User-Agent': 'omgini (student project)' } });
@@ -92,10 +92,10 @@ export default {
               const j = await r.json();
               items = (j.docs || []).map(d => ({ title: (d.title || '') + (d.subtitle ? ': ' + d.subtitle : ''), author: (d.author_name || []).slice(0, 2).join(', '), pub: (d.publisher || [])[0] || (d.first_publish_year ? String(d.first_publish_year) : ''), img: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '' }));
               via = 'openlibrary';
-            }
-          } catch (e) {}
+            } else lastErr += ' / openlibrary ' + r.status;
+          } catch (e) { lastErr += ' / openlibrary ' + e.message; }
         }
-        return json({ items, via });
+        return json({ items, via, err: items.length ? '' : (lastErr || '결과 없음') });
       }
 
       if (url.pathname === '/api/ai' && req.method === 'POST') {
@@ -113,7 +113,7 @@ export default {
           if (b.task === 'alts') {
             const out = await openai(env, [
               { role: 'system', content: RULES },
-              { role: 'user', content: `[문장]\n${sentence}\n[원문 표현]\n${phrase}\n\n원문 표현 자리에 그대로 바꿔 넣을 수 있는 영어 표현 3개를 골라. 시제와 형태를 문장에 맞춰. JSON으로만 답해: {"alts":[{"e":"바꿔 넣을 영어 표현","k":"짧은 한국어 뜻","n":"그 표현이었다면 장면의 느낌이 어떻게 달라지는지 한 문장","ex":"그 표현을 쓴 짧은 영어 예문"}]}` },
+              { role: 'user', content: `[문장]\n${sentence}\n[원문 표현]\n${phrase}\n\n이 장면에서 원문 표현과 뉘앙스(감정의 결, 태도, 강도, 말투)가 가장 가까운 영어 표현을 최대 3개 골라. 문장 구조상 쉽게 끼워지는 단어가 아니라 느낌이 가장 비슷한 표현을 우선하고, 가까운 순서대로 줘. 문장에 넣을 때는 시제와 형태를 맞춰. 비슷하더라도 원문과 어떻게 다른지(무엇이 더해지거나 빠지는지)를 꼭 짚어. JSON으로만 답해: {"alts":[{"e":"바꿔 넣을 영어 표현","k":"짧은 한국어 뜻","n":"원문과 비교한 뉘앙스 차이 한 문장(~해 체)","ex":"그 표현을 쓴 짧은 영어 예문"}]}` },
             ], true);
             const parsed = parseJSON(out);
             return json({ result: Array.isArray(parsed.alts) ? parsed.alts.slice(0, 3) : [] });
