@@ -94,9 +94,21 @@ const DB={o:null,open(){return this.o||(this.o=new Promise((res,rej)=>{const r=i
  async get(k){const d=await this.open();return new Promise(res=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(null);});},
  async set(k,v){const d=await this.open();return new Promise(res=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>res();});}};
 let saveT;function saveSoon(){clearTimeout(saveT);saveT=setTimeout(saveNow,700);}
-function saveNow(){try{DB.set('state2',{v:1,U,books:S.books.map(b=>{const{sents,toks,...rest}=b;return rest;}),cards:S.cards,cache:CACHE});}catch(e){}}
-async function loadState(){try{if(location.search.includes('reset')){await new Promise(r=>{const q=indexedDB.deleteDatabase('omgini');q.onsuccess=q.onerror=q.onblocked=()=>r();});DB.o=null;history.replaceState(null,'',location.pathname);return false;}
- const st=await DB.get('state2');if(st&&st.books){U=Math.max(U,st.U||0)+1;S.books=st.books;S.books.forEach(build);S.cards=st.cards||[];Object.assign(CACHE,st.cache||{});return true;}if(!location.search.includes('sample')){S.books=[];S.cards=[];}}catch(e){S.books=[];S.cards=[];}return false;}
+
+// ===== 예시 책: 오 헨리 「크리스마스 선물」 (퍼블릭 도메인) + 단어장·스크랩·메모 =====
+function seedMagi(){if(typeof MAGI==='undefined')return;const b=mkBook({title:'The Gift of the Magi',author:'O. Henry',pub:'1905',color:'#3d5a80'});
+ MAGI.forEach(([n,sub,paras])=>addParas(b,n,sub,paras));
+ const nz=w=>w.toLowerCase().replace(/[^a-z0-9]/g,'');
+ const find=(ph,from=0)=>{const ws=ph.split(' ').map(nz);for(let i=from;i<=b.toks.length-ws.length;i++){if(ws.every((w,k)=>nz(b.toks[i+k].w)===w))return i;}return -1;};
+ MAGI_WORDS.forEach(([ph,lemma,pos,gloss])=>{const i=find(ph);if(i<0)return;const len=ph.split(' ').length,t=i+len-1;
+  S.cards.push({id:nid('c'),bookId:b.id,lemma,pos,gloss,raw:false,uses:[{sid:b.toks[i].sid,from:i,to:t,form:b.toks.slice(i,t+1).map(x=>x.w).join(' ').replace(/[^A-Za-z’' ]+$/,'')}]});});
+ MAGI_SCRAPS.forEach(([a,z])=>{const i=find(a);if(i<0)return;const j=find(z,i);if(j<0)return;const t=j+z.split(' ').length-1;
+  b.scraps.push({id:nid('s'),from:i,to:t,ch:b.toks[i].ch,text:b.toks.slice(i,t+1).map(x=>x.w).join(' '),color:b.scol[b.scraps.length%b.scol.length]});});
+ MAGI_NOTES.forEach(([ph,note])=>{const st=b.sents.find(x=>x.text.includes(ph));if(st)b.notes[st.sid]=note;});
+ return b;}
+function saveNow(){try{DB.set('state2',{v:1,U,seeds:S.seeds||[],books:S.books.map(b=>{const{sents,toks,...rest}=b;return rest;}),cards:S.cards,cache:CACHE});}catch(e){}}
+async function loadState(){try{if(location.search.includes('reset')){await new Promise(r=>{const q=indexedDB.deleteDatabase('omgini');q.onsuccess=q.onerror=q.onblocked=()=>r();});DB.o=null;const keep=location.search.includes('sample');history.replaceState(null,'',location.pathname);if(!keep){S.books=[];S.cards=[];}return false;}
+ const st=await DB.get('state2');if(st&&st.books){U=Math.max(U,st.U||0)+1;S.books=st.books;S.books.forEach(build);S.cards=st.cards||[];S.seeds=st.seeds||[];Object.assign(CACHE,st.cache||{});return true;}if(!location.search.includes('sample')){S.books=[];S.cards=[];}}catch(e){S.books=[];S.cards=[];}return false;}
 
 // ---------- 데이터 ----------
 const S={route:{n:'shelf'},hist:[],books:[],cards:[],sortT:false,ov:null,sheet:null};
@@ -351,7 +363,7 @@ function closeOv(silent){csClear();S.shStack=[];S.ov=null;S.sheet=null;S.bubPres
 const CV=['#2a2826','#3d5a80','#b5524b','#e0a458','#6a8d73','#c9b8e6','#f2e8cf','#ffffff'],BG=['#ffffff','#fbf7ef','#f3efe6','#eef3ee','#eef1f7','#2a2826'];
 function renderOv(){const r=S.route,b=r.b?book(r.b):null;let h='';
  if(S.ov==='wpop')h=vPop();else if(S.ov==='sheet')h=vSheet();
- else if(S.ov==='fab')h=`<div class="scrim w" data-a=closeOv></div><div class=fabm><button class=bp data-a=src data-s=cam>카메라</button><button class=bp data-a=src data-s=photo>사진</button><button class=bp data-a=src data-s=man>직접 입력</button></div>`;
+ else if(S.ov==='fab')h=`<div class="scrim wh" data-a=closeOv></div><div class=fabm><button class=bp data-a=src data-s=cam>카메라</button><button class=bp data-a=src data-s=photo>사진</button><button class=bp data-a=src data-s=man>직접 입력</button></div>`;
  else if(S.ov==='bubble')h=`<div class=bub style="left:${S.bub.x}px;top:${S.bub.y}px"><button data-a=scrap>스크랩</button><i></i><button data-a=selWord>단어</button></div>${S.cs?`<div class=hdg data-h=a style="left:${S.hdA.x}px;top:${S.hdA.y}px"></div><div class=hdg data-h=z style="left:${S.hdZ.x}px;top:${S.hdZ.y}px"></div>`:''}`;
  else if(S.ov==='rmenu')h=`<div class="scrim clear" data-a=closeOv></div><div class=menu style="top:100px;right:14px"><button data-a=edit>원문 고치기</button><div class=mnote>OCR이 잘못 읽은 글자를 고쳐</div><button data-a=scolMenu>스크랩 색</button><div class=mnote>이 책 스크랩에 돌아가며 쓰는 색</div></div>`;
  else if(S.ov==='scol')h=`<div class=scrim data-a=closeOvR></div><div class=sheet><div class=hdl></div><div class=dtitle>이 책의 스크랩 색</div><div class=fnote>스크랩할 때마다 순서대로 돌아가며 써. 눌러서 빼고, +로 추가</div><div class=sw style="justify-content:center;margin-top:16px">${b.scol.map((c,i)=>`<button class=swc style="background:${c};position:relative" data-a=scolDel data-i=${i} title="빼기"><span style="position:absolute;right:-4px;top:-6px;font-size:11px;background:#fff;border-radius:50%;width:14px;height:14px;line-height:14px;box-shadow:0 0 0 1px #e3dfda">×</span></button>`).join('')}<label class=swc style="position:relative;display:grid;place-items:center;border:1.5px dashed #cfcac4;box-shadow:none;cursor:pointer">+<input type=color id=scadd style="position:absolute;opacity:0;width:0;height:0"></label></div><button class=cta data-a=closeOvR>완료</button></div>`;
@@ -595,5 +607,5 @@ if(window.visualViewport){const vv=visualViewport;const fit=()=>{if(innerWidth>4
  PH.style.height=vv.height+'px';PH.style.transform=vv.offsetTop?`translateY(${vv.offsetTop}px)`:'';if(document.scrollingElement)document.scrollingElement.scrollTop=0;};
  vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));fit();}
 if(location.search.includes('dbg'))window.DBG={S,go,book,dictFetch,CACHE};
-loadState().then(async()=>{render();let ch=false;for(const b of S.books)for(const c of [b.cover,b.my]){if(c&&c.img&&c.img.startsWith('data:')&&c.img.length>250000){c.img=await shrinkImg(c.img,640,false);ch=true;}}if(ch){saveSoon();render();}});
+loadState().then(async()=>{S.seeds=S.seeds||[];if(!S.seeds.includes('magi')){seedMagi();S.seeds.push('magi');saveSoon();}render();let ch=false;for(const b of S.books)for(const c of [b.cover,b.my]){if(c&&c.img&&c.img.startsWith('data:')&&c.img.length>250000){c.img=await shrinkImg(c.img,640,false);ch=true;}}if(ch){saveSoon();render();}});
 }
