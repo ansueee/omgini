@@ -197,10 +197,10 @@ function render(){const r=S.route;S.tab=tabOf(r);const b=r.b?book(r.b):null;
 // ---------- 서재 ----------
 function sorted(){return[...S.books].sort(S.sortT?(a,c)=>a.title.localeCompare(c.title):(a,c)=>c.added-a.added);}
 function vShelf(){const bs=sorted();
- return`${SB}<div class=logo>옮긴이</div><div class=row1><button class=plus data-a=goAdd>+</button><b>${bs.length}권</b><span class=sp></span><button class=sort data-a=sort title="정렬">⇅</button></div>
+ return`${SB}<div class=logo>옮긴이</div><div class=row1><button class=plus data-a=goAdd>+</button><b>${bs.length}</b><span class=sp></span><button class=sort data-a=sort title="정렬">⇅</button></div>
  <div class=body><div class=grid>${bs.map(b=>`<div class=bk data-a=openBook data-b=${b.id} data-l=en>${coverHTML(b)}<div class=bt>${esc(b.title)}</div><div class=ba>${esc(b.author)}</div></div>`).join('')}</div></div>${tabs()}`;}
 function vOmShelf(){const bs=sorted();
- return`${SB}<div class=logo>옮</div><div class=row1><b>${bs.length}권</b><span class=sub>내가 옮긴 책</span><span class=sp></span><button class=sort data-a=sort>⇅</button></div><div class=body><div class=grid>${bs.map(b=>{return`<div class=bk data-a=openBook data-b=${b.id} data-l=ko>${myCover(b)}<div class=bt>${esc(b.my.title||b.title)}</div></div>`;}).join('')||'<div class=empty>엶에 책을 등록하면<br>여기 한글판이 생겨.</div>'}</div></div>${tabs()}`;}
+ return`${SB}<div class=logo>옮</div><div class=row1><b>${bs.length}</b><span class=sub>내가 옮긴 책</span><span class=sp></span><button class=sort data-a=sort>⇅</button></div><div class=body><div class=grid>${bs.map(b=>{return`<div class=bk data-a=openBook data-b=${b.id} data-l=ko>${myCover(b)}<div class=bt>${esc(b.my.title||b.title)}</div></div>`;}).join('')||'<div class=empty>엶에 책을 등록하면<br>여기 한글판이 생겨.</div>'}</div></div>${tabs()}`;}
 
 // ---------- 새 책 등록 ----------
 let F;const resetF=()=>F={q:'',res:null,mode:'gen',img:null,color:'#e9e5df',title:'',author:'',pub:''};resetF();
