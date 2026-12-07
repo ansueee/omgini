@@ -302,7 +302,7 @@ function vCard(c){if(!c)return vAm();const b=book(c.bookId),u0=c.uses[0],sh=look
  <div class=fl>이 책에서 만난 문장 ${c.uses.length}</div>
  ${c.uses.map(u=>{const s=sentOf(b,u.sid);return`<div class=use><div class=ue>${sentBold(b,s,u.from,u.to)}</div><div class=dl><i>DeepL</i>${esc(deeplOf(s.text))}</div>${kt(b,s.sid)?`<div class=dl><i class=mine>내 번역</i>${esc(b.ko[s.sid])}</div>`:''}<button class=lnk data-a=goSid data-b=${b.id} data-sid="${s.sid}">#${s.ch}에서 보기 ›</button></div>`;}).join('')}
  <div class=sec><div class=sl>사전 · 모든 뜻</div>${dictHTML(e)}</div>
- <div class=sec>${n?al.slice(0,n).map(a=>`<div class=alt><b>${esc(a.e)}</b> · ${esc(a.k)}<div class=aex>${esc(a.ex)}</div></div>`).join('')+(n<3?`<button class=lnk data-a=cAlt data-c=${c.id}>+ 다른 표현 보기 ${n}/3</button>`:'<div class=mut style="margin-top:8px">최대 3개까지</div>'):`<button class=ai data-a=cAlt data-c=${c.id}>✦ 바꿔 쓸 수 있는 표현 · 예문 만들기</button>`}</div><div style=height:40px></div>
+ <div class=sec>${n?al.slice(0,n).map(a=>`<div class=alt><b>${esc(a.e)}</b> · ${esc(a.k)}<div class=aex>${esc(a.ex)}</div></div>`).join('')+(n<3?`<button class=lnk data-a=cAlt data-c=${c.id}>+ 다른 표현 보기 ${n}/3</button>`:''):`<button class=ai data-a=cAlt data-c=${c.id}>✦ 바꿔 쓸 수 있는 표현 · 예문 만들기</button>`}</div><div style=height:40px></div>
  </div>${tabs()}`;}
 
 // ---------- 단어 팝업 · 사전 시트 ----------
@@ -337,7 +337,7 @@ function vSheet(){const sh=S.sheet,b=book(sh.bId),e=sh.entry,s=sentOf(b,sh.sid),
  h+=(sh.ai?`<div class=aibox><b>✦ AI 해석</b><br>${esc(sh.aiText||'만드는 중…')}</div>`:'<button class=ai data-a=ai>✦ AI 해석 보기</button>')+'</div>';
  h+='<div class=sec><div class=sl>사전 · 모든 뜻</div>'+(e?e.pos.map(p=>`<div class=ps>${p.p}</div>`+p.s.map((x,i)=>`<div class=sv><div class=en2>${i+1}. ${esc(x.en)}</div><div class=ko2>${esc(x.ko||(API.deepl?'번역 중…':'(DeepL 연결 전)'))}</div>${x.ex?`<div class=aex>${esc(x.ex)}</div>`:''}${x.syn.length?`<div class=syn>${x.syn.map(y=>`<span>${esc(y)}</span>`).join('')}</div>`:''}</div>`).join('')).join(''):'<div class=mut>사전에 없는 표현이야. 위 DeepL 줄을 참고해.</div>')+'</div>';
  const al=altsFor(e?sh.lem:sh.key);
- h+='<div class=sec>'+(sh.alts?al.slice(0,sh.alts).map(a=>`<div class=alt><b>${esc(a.e)}</b> · ${esc(a.k)}<div class=aex>${esc(a.ex)}</div></div>`).join('')+(sh.alts<3?`<button class=lnk data-a=alt>+ 다른 표현 보기 ${sh.alts}/3</button>`:'<div class=mut style="margin-top:8px">최대 3개까지</div>'):'<button class=ai data-a=alt>✦ 바꿔 쓸 수 있는 표현 · 예문 만들기</button>')+'</div></div>';
+ h+='<div class=sec>'+(sh.alts?al.slice(0,sh.alts).map(a=>`<div class=alt><b>${esc(a.e)}</b> · ${esc(a.k)}<div class=aex>${esc(a.ex)}</div></div>`).join('')+(sh.alts<3?`<button class=lnk data-a=alt>+ 다른 표현 보기 ${sh.alts}/3</button>`:''):'<button class=ai data-a=alt>✦ 바꿔 쓸 수 있는 표현 · 예문 만들기</button>')+'</div></div>';
  return h;}
 
 // ---------- 오버레이 ----------
@@ -517,7 +517,7 @@ const A={
  save:()=>{if(S.lp){S.lp=false;return;}saveCard(S.sheet,false);renderOv();if(['read','omWork'].includes(S.route.n)){const ov=S.ov,sh=S.sheet,ps=S.popStyle;keep=null;const box=$('#rb'),st=box&&box.scrollTop;render();if(box)$('#rb').scrollTop=st;S.ov=ov;S.sheet=sh;S.popStyle=ps;renderOv();}},
  ai:async()=>{const sh=S.sheet,b=book(sh.bId),s=sentOf(b,sh.sid);sh.ai=true;sh.aiText=null;renderOv();
   const r=await aiCall('interpret',{sentence:s.text,phrase:sh.raw,title:b.title});sh.aiText=r||(AI[s.text]?AI[s.text]+' (샘플)':API.ai?'(AI가 답을 못 했어 · 잠시 뒤 다시 눌러 줘)\n'+API.err:'(AI 키 연결 전 · 연결하면 여기 해석이 나와)');if(S.sheet===sh)refreshSoft();},
- alt:async()=>{const sh=S.sheet,b=book(sh.bId),k=sh.entry?sh.lem:sh.key;if(!sh.alts){toast('표현 만드는 중…');await ensureAlts(k,sh.raw,sentOf(b,sh.sid).text);if(!ALT[k]&&!CACHE.alt[k]&&API.ai){toast('AI가 답을 못 했어 · '+(API.err||'').slice(0,60));return;}}S.sheet.alts=Math.min(3,S.sheet.alts+1);const sc=OV.querySelector('.sheet').scrollTop;renderOv();OV.querySelector('.sheet').scrollTop=sc+60;},
+ alt:async()=>{const sh=S.sheet,b=book(sh.bId),k=sh.entry?sh.lem:sh.key;if(!sh.alts){toast('표현 만드는 중…');await ensureAlts(k,sh.raw,sentOf(b,sh.sid).text);if(!ALT[k]&&!CACHE.alt[k]&&API.ai){toast('AI가 답을 못 했어 · '+(API.err||'').slice(0,60));return;}}S.sheet.alts=3;const sc=OV.querySelector('.sheet').scrollTop;renderOv();OV.querySelector('.sheet').scrollTop=sc+60;},
  edDone:()=>{S.ed=null;render();},
  bgMenu:()=>{S.ov='bgMenu';renderOv();},
  scolMenu:()=>{S.ov='scol';renderOv();},
@@ -525,7 +525,7 @@ const A={
  setBg:t=>{book(S.route.b).my.bg=t.dataset.c;closeOv(true);render();S.ov='bgMenu';renderOv();},
  amSeg:t=>{AM.seg=t.dataset.s;Q={i:0,ans:null};render();},amBk:t=>{AM.bk=t.dataset.k;Q={i:0,ans:null};render();},
  card:t=>go({n:'card',c:t.dataset.c}),
- cAlt:async t=>{const c=S.cards.find(x=>x.id===t.dataset.c);if(!CA[c.id]){const b=book(c.bookId);toast('표현 만드는 중…');await ensureAlts(c.lemma,c.uses[0].form,sentOf(b,c.uses[0].sid).text);if(!ALT[c.lemma]&&!CACHE.alt[c.lemma]&&API.ai){toast('AI가 답을 못 했어 · '+(API.err||'').slice(0,60));return;}}CA[t.dataset.c]=Math.min(3,(CA[t.dataset.c]||0)+1);const bd=$('.body'),st=bd.scrollTop;render();$('.body').scrollTop=st+60;},
+ cAlt:async t=>{const c=S.cards.find(x=>x.id===t.dataset.c);if(!CA[c.id]){const b=book(c.bookId);toast('표현 만드는 중…');await ensureAlts(c.lemma,c.uses[0].form,sentOf(b,c.uses[0].sid).text);if(!ALT[c.lemma]&&!CACHE.alt[c.lemma]&&API.ai){toast('AI가 답을 못 했어 · '+(API.err||'').slice(0,60));return;}}CA[t.dataset.c]=3;const bd=$('.body'),st=bd.scrollTop;render();$('.body').scrollTop=st+60;},
  cardDict:t=>{const c=S.cards.find(x=>x.id===t.dataset.c),u=c.uses[0];S.sheet=Object.assign({bId:c.bookId,ai:false,alts:0},lookup(book(c.bookId),u.from,u.to));S.ov='sheet';renderOv();},
  goSid:t=>{const b=book(t.dataset.b);b.pos=t.dataset.sid;go({n:'read',b:b.id,sid:t.dataset.sid});},
  goScrap:t=>go({n:'read',b:t.dataset.b,sc:t.dataset.sc}),
