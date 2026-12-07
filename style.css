@@ -234,3 +234,4 @@ input,textarea{font:inherit;color:inherit}
 .kin{outline:none;caret-color:#2a2826;-webkit-user-select:text;user-select:text}.kin:empty{display:inline-block;min-width:2px}
 .edfab{position:absolute;right:14px;bottom:14px;z-index:3;background:#2a2826;color:#fff;font-size:13px;font-weight:700;padding:9px 16px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.18)}
 .edfab.k{bottom:276px}
+.shr{display:flex;align-items:center;gap:2px;flex:none}.spk{width:32px;height:32px;display:grid;place-items:center;color:#8a8580}.spk:active{color:#2a2826}
