@@ -73,6 +73,16 @@ export default {
         return json({ translations: (j.translations || []).map(t => t.text) });
       }
 
+      if (url.pathname === '/api/usage') {
+        // DeepL 이번 달 사용량 (글자 수)
+        if (!env.DEEPL_KEY) return json({ error: 'no key' }, 503);
+        const host = env.DEEPL_KEY.endsWith(':fx') ? 'api-free.deepl.com' : 'api.deepl.com';
+        const r = await fetch(`https://${host}/v2/usage`, { headers: { 'Authorization': 'DeepL-Auth-Key ' + env.DEEPL_KEY } });
+        if (!r.ok) return json({ error: 'deepl ' + r.status }, 502);
+        const j = await r.json(), used = j.character_count || 0, limit = j.character_limit || 0;
+        return json({ deepl: { used, limit, percent: limit ? Math.round(used / limit * 1000) / 10 : null } });
+      }
+
       if (url.pathname === '/api/books') {
         const q = (url.searchParams.get('q') || '').trim().slice(0, 120);
         if (!q) return json({ items: [] });

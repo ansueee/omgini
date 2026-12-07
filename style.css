@@ -223,3 +223,7 @@ input,textarea{font:inherit;color:inherit}
 .delb{display:block;width:100%;margin-top:10px;padding:12px;font-size:14px;color:#b5524b}
 .dlg{position:absolute;left:28px;right:28px;top:50%;transform:translateY(-50%);background:#fff;border-radius:18px;padding:22px 20px 14px;box-shadow:0 10px 40px rgba(0,0,0,.18)}
 .dlg .fnote{margin-top:8px;line-height:1.5}.dbtn{display:flex;gap:8px;margin-top:18px}.dbtn button{flex:1;padding:12px;border-radius:12px;background:#f1efec;font-size:14px;font-weight:700;color:#2a2826}.dbtn .dred{background:#b5524b;color:#fff}
+::highlight(fl0){background-color:#d6d6d6}::highlight(fl1){background-color:rgba(214,214,214,.8)}::highlight(fl2){background-color:rgba(214,214,214,.6)}::highlight(fl3){background-color:rgba(214,214,214,.4)}::highlight(fl4){background-color:rgba(214,214,214,.2)}::highlight(fl5){background-color:rgba(214,214,214,.08)}
+.use.tap{cursor:pointer}.mloc{font-size:11px;color:#9a958f;margin-top:6px}
+.dtrow{display:flex;align-items:center;justify-content:space-between}.delt{font-size:13px;color:#b5524b;padding:4px 2px}
+.hdg{will-change:transform}
