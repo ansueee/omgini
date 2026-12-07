@@ -108,20 +108,6 @@ export default {
         return json({ items, via, err: items.length ? '' : (lastErr || '결과 없음') });
       }
 
-      if (url.pathname === '/api/ocr' && req.method === 'POST') {
-        // 책 사진 → 영어 글자 (Gemini가 사진을 읽음)
-        if (!(env.GEMINI_KEY || env.OPENAI_KEY)) return json({ error: 'no key' }, 503);
-        const { image } = await req.json();
-        if (typeof image !== 'string' || !image.startsWith('data:image/') || image.length > 6_000_000) return json({ error: 'bad image' }, 400);
-        try {
-          const text = await openai(env, [{ role: 'user', content: [
-            { type: 'text', text: 'This is a photo of a page from an English book. Transcribe the printed English text exactly as it appears, keeping the original line breaks. Fix nothing, translate nothing. Skip page numbers, running headers, and anything that is not body text. Output only the text.' },
-            { type: 'image_url', image_url: { url: image } },
-          ] }]);
-          return json({ text });
-        } catch (e) { return json({ error: String(e.message || e) }, 502); }
-      }
-
       if (url.pathname === '/api/ai' && req.method === 'POST') {
         if (!(env.GEMINI_KEY || env.OPENAI_KEY)) return json({ error: 'no key' }, 503);
         const b = await req.json();
