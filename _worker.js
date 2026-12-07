@@ -1,0 +1,80 @@
+// 옮긴이 중간 서버 (Cloudflare Pages · advanced mode)
+// API 키는 여기 코드에 쓰지 않아. Cloudflare 설정 > 환경 변수(Secret)에만 넣어:
+//   DEEPL_KEY    : DeepL API 키 (무료 키는 끝이 :fx)
+//   OPENAI_KEY   : OpenAI API 키
+//   OPENAI_MODEL : 쓸 모델 이름 (예: 테스트에서 고른 모델)
+const RULES = `너는 영어 소설을 읽는 한국어 사용자를 돕는 번역 도우미야.
+- 사전 뜻을 장면에 맞춰 바꾸거나 부드럽게 풀어 쓰지 마. 사전 뜻은 앱이 따로 보여 준다.
+- 해석은 하나로 확정하지 말고, 가능한 해석을 열어 둬.
+- 한국어는 번역투 없이 소설 문장처럼 자연스럽게. 인물의 말투(냉소, 장난, 망설임 등)를 살려.
+- 주어진 문장과 표현만 근거로 답하고, 책에 대한 기억으로 지어내지 마.
+- 반드시 요청한 형식대로만 답하고, 인사나 덧붙임은 하지 마.`;
+
+const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
+
+async function openai(env, messages, asJson) {
+  const r = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer ' + env.OPENAI_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: env.OPENAI_MODEL || 'gpt-4o-mini', messages, ...(asJson ? { response_format: { type: 'json_object' } } : {}) }),
+  });
+  if (!r.ok) throw new Error('openai ' + r.status);
+  const j = await r.json();
+  return j.choices?.[0]?.message?.content || '';
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (url.pathname.startsWith('/api/')) {
+      // 다른 사이트에서 이 서버를 쓰지 못하게
+      const origin = req.headers.get('origin');
+      if (origin && origin !== url.origin) return json({ error: 'forbidden' }, 403);
+
+      if (url.pathname === '/api/status') return json({ deepl: !!env.DEEPL_KEY, ai: !!env.OPENAI_KEY });
+
+      if (url.pathname === '/api/translate' && req.method === 'POST') {
+        if (!env.DEEPL_KEY) return json({ error: 'no key' }, 503);
+        const { texts } = await req.json();
+        if (!Array.isArray(texts) || !texts.length || texts.length > 50) return json({ error: 'bad request' }, 400);
+        const host = env.DEEPL_KEY.endsWith(':fx') ? 'api-free.deepl.com' : 'api.deepl.com';
+        const r = await fetch(`https://${host}/v2/translate`, {
+          method: 'POST',
+          headers: { 'Authorization': 'DeepL-Auth-Key ' + env.DEEPL_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: texts.map(t => String(t).slice(0, 2000)), source_lang: 'EN', target_lang: 'KO' }),
+        });
+        if (!r.ok) return json({ error: 'deepl ' + r.status }, 502);
+        const j = await r.json();
+        return json({ translations: (j.translations || []).map(t => t.text) });
+      }
+
+      if (url.pathname === '/api/ai' && req.method === 'POST') {
+        if (!env.OPENAI_KEY) return json({ error: 'no key' }, 503);
+        const b = await req.json();
+        const sentence = String(b.sentence || '').slice(0, 1200), phrase = String(b.phrase || '').slice(0, 200);
+        try {
+          if (b.task === 'interpret') {
+            const out = await openai(env, [
+              { role: 'system', content: RULES },
+              { role: 'user', content: `[문장]\n${sentence}\n[고른 표현]\n${phrase}\n\n이 문장을 한국어로 어떻게 읽을 수 있는지 3~4문장으로 설명해. 해석 가능성이 여럿이면 갈래를 나눠 보여 줘. 설명체(~야, ~해)로.` },
+            ]);
+            return json({ result: out.trim() });
+          }
+          if (b.task === 'alts') {
+            const out = await openai(env, [
+              { role: 'system', content: RULES },
+              { role: 'user', content: `[문장]\n${sentence}\n[원문 표현]\n${phrase}\n\n원문 표현 자리에 그대로 바꿔 넣을 수 있는 영어 표현 3개를 골라. 시제와 형태를 문장에 맞춰. JSON으로만 답해: {"alts":[{"e":"바꿔 넣을 영어 표현","k":"짧은 한국어 뜻","n":"그 표현이었다면 장면의 느낌이 어떻게 달라지는지 한 문장","ex":"그 표현을 쓴 짧은 영어 예문"}]}` },
+            ], true);
+            const parsed = JSON.parse(out);
+            return json({ result: Array.isArray(parsed.alts) ? parsed.alts.slice(0, 3) : [] });
+          }
+          return json({ error: 'unknown task' }, 400);
+        } catch (e) {
+          return json({ error: String(e.message || e) }, 502);
+        }
+      }
+      return json({ error: 'not found' }, 404);
+    }
+    return env.ASSETS.fetch(req);
+  },
+};
