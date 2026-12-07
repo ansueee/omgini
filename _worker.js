@@ -5,6 +5,7 @@
 //   OPENAI_MODEL : 쓸 모델 이름 (예: 테스트에서 고른 모델)
 //   GEMINI_KEY   : (테스트용) Google AI Studio의 Gemini API 키. 있으면 OpenAI 대신 이걸 씀
 //   GEMINI_MODEL : (선택) Gemini 모델 이름. 비우면 최신 flash
+//   BOOKS_KEY    : (선택) Google Books API 키. 없어도 검색은 돼 (안 되면 Open Library로)
 const RULES = `너는 영어 소설을 읽는 한국어 사용자를 돕는 번역 도우미야.
 - 사전 뜻을 장면에 맞춰 바꾸거나 부드럽게 풀어 쓰지 마. 사전 뜻은 앱이 따로 보여 준다.
 - 해석은 하나로 확정하지 말고, 가능한 해석을 열어 둬.
@@ -20,7 +21,7 @@ async function openai(env, messages, asJson) {
   const endpoint = g ? 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions' : 'https://api.openai.com/v1/chat/completions';
   const key = g ? env.GEMINI_KEY : env.OPENAI_KEY;
   // 모델 이름이 바뀌어도 버티게: 앞에서부터 되는 걸 씀
-  const models = g ? [env.GEMINI_MODEL, 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest'].filter(Boolean)
+  const models = g ? [env.GEMINI_MODEL, 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'].filter(Boolean)
                    : [env.OPENAI_MODEL || 'gpt-4o-mini'];
   let last = '';
   for (const model of models) {
@@ -29,7 +30,9 @@ async function openai(env, messages, asJson) {
     const r = await fetch(endpoint, { method: 'POST', headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (r.ok) { const j = await r.json(); return j.choices?.[0]?.message?.content || ''; }
     last = (g ? 'gemini ' : 'openai ') + r.status + ' ' + (await r.text()).slice(0, 160);
-    if (r.status !== 404 && r.status !== 400) break; // 모델 문제일 때만 다음 모델로
+    // 모델 없음(404/400) · 붐빔(503) · 잠깐 한도(429) · 서버 오류면 다음 모델로
+    if (![400, 404, 429, 500, 503].includes(r.status)) break;
+    await new Promise(res => setTimeout(res, 300));
   }
   throw new Error(last);
 }
@@ -68,6 +71,31 @@ export default {
         if (!r.ok) return json({ error: 'deepl ' + r.status }, 502);
         const j = await r.json();
         return json({ translations: (j.translations || []).map(t => t.text) });
+      }
+
+      if (url.pathname === '/api/books') {
+        const q = (url.searchParams.get('q') || '').trim().slice(0, 120);
+        if (!q) return json({ items: [] });
+        let items = [], via = '';
+        try {
+          const r = await fetch('https://www.googleapis.com/books/v1/volumes?maxResults=15&printType=books&q=' + encodeURIComponent(q) + (env.BOOKS_KEY ? '&key=' + env.BOOKS_KEY : ''));
+          if (r.ok) {
+            const j = await r.json();
+            items = (j.items || []).map(it => { const v = it.volumeInfo || {}; return { title: (v.title || '') + (v.subtitle ? ': ' + v.subtitle : ''), author: (v.authors || []).join(', '), pub: v.publisher || (v.publishedDate || '').slice(0, 4), img: ((v.imageLinks || {}).thumbnail || '').replace('http://', 'https://') }; });
+            via = 'google';
+          }
+        } catch (e) {}
+        if (!items.length) {
+          try {
+            const r = await fetch('https://openlibrary.org/search.json?limit=15&fields=title,subtitle,author_name,publisher,first_publish_year,cover_i&q=' + encodeURIComponent(q), { headers: { 'User-Agent': 'omgini (student project)' } });
+            if (r.ok) {
+              const j = await r.json();
+              items = (j.docs || []).map(d => ({ title: (d.title || '') + (d.subtitle ? ': ' + d.subtitle : ''), author: (d.author_name || []).slice(0, 2).join(', '), pub: (d.publisher || [])[0] || (d.first_publish_year ? String(d.first_publish_year) : ''), img: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '' }));
+              via = 'openlibrary';
+            }
+          } catch (e) {}
+        }
+        return json({ items, via });
       }
 
       if (url.pathname === '/api/ai' && req.method === 'POST') {

@@ -4,7 +4,7 @@ const PH=$('#ph'),SC=$('#screen'),OV=$('#ov'),TO=$('#toast');
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let U=1;const nid=p=>p+(U++);const INK='#2a2826';
 const COARSE=matchMedia('(pointer:coarse)').matches;
-const SB='<div class=sb><span>9:41</span><span>●●● ▮</span></div>';
+const SB='';
 const PCOL=['#6f332e','#3dbd62','#e61c83','#deaf24','#94348e','#6a297f'];
 const PSIZE=[[32,38],[63,31],[32,38],[38,31],[32,38],[63,31]];
 
@@ -238,7 +238,7 @@ function barHTML(b,mode){return`<div class=bar><div class=brow><span class=pidx 
 function tokEN(b,i){const sc=b.scraps.find(x=>x.from===i),u=useAt(b,i);
  return`<span class="w${u?' ul':''}" data-i=${i}${u?` data-a=upop data-c=${u.c.id} data-k=${u.k}`:''}>${sc?`<i class=sq style="background:${sc.color}"></i>`:''}${esc(b.toks[i].w)}</span>`;}
 function enHTML(b,om){let h='';b.chs.forEach(ch=>{h+=`<div class=chm data-ch=${ch.n}>${esc(chLabel(ch))}</div>`;let pi=-1;b.sents.filter(s=>s.ch===ch.n).forEach(s=>{if(s.pi!==pi){if(pi>=0)h+='</p>';pi=s.pi;h+='<p class=pg>';}
- h+=`<span class=s data-sid="${s.sid}"${om?` data-a=edit`:''}>`;for(let i=s.from;i<=s.to;i++)h+=tokEN(b,i)+(i<s.to?' ':'');h+='</span> ';});if(pi>=0)h+='</p>';});return h;}
+ h+=`<span class=s data-sid="${s.sid}"${om?` data-a=edit`:''}>`;for(let i=s.from;i<=s.to;i++){h+=tokEN(b,i);if(i<s.to){const u=useAt(b,i),v=useAt(b,i+1);h+=u&&v&&u.c===v.c&&u.k===v.k?`<span class="ul usp" data-a=upop data-c=${u.c.id} data-k=${u.k}> </span>`:' ';}}h+='</span> ';});if(pi>=0)h+='</p>';});return h;}
 function memoRows(b){const ss=b.sents.filter(s=>b.notes[s.sid]!=null);return ss.length?ss.map(s=>`<div class=mrow data-sid="${s.sid}"><div class=me>#${s.ch} · ${esc(s.text.split(' ').slice(0,6).join(' '))}…</div><textarea rows=1 class=mt data-sid="${s.sid}" placeholder="생각나는 대로 냅다 적기">${esc(b.notes[s.sid])}</textarea></div>`).join(''):'<div class=mempty>위 문장을 누르면 그 자리에 메모가 생겨</div>';}
 function memoPane(b){return`<div class=mpane><div class=mph><b>메모</b><span class=sub>위 문장을 누르면 메모 추가</span><span class=sp></span><button class=ib data-a=memo style="font-size:16px">✕</button></div><div class=mlist id=ml>${memoRows(b)}<div style=height:70%></div></div></div>`;}
 
@@ -391,8 +391,9 @@ function wOf(node,end,off){if(node.nodeType===1&&node.childNodes.length){const c
 
 // ===== 폰용 선택: 두 번 톡 → 단어 선택, 손잡이로 범위 조절 =====
 const TOUCH=matchMedia('(hover:none)').matches;let LT={t:0,i:-1};
-function csClear(){if(!S.cs)return;S.cs=null;document.querySelectorAll('.w.cs').forEach(x=>x.classList.remove('cs'));}
-function csPaint(){document.querySelectorAll('.w.cs').forEach(x=>x.classList.remove('cs'));const rb=$('#rb');if(!rb||!S.cs)return;for(let i=S.cs.from;i<=S.cs.to;i++){const w=rb.querySelector(`.w[data-i="${i}"]`);if(w)w.classList.add('cs');}}
+function csClear(){if(!S.cs)return;S.cs=null;if(window.CSS&&CSS.highlights)CSS.highlights.delete('cs');document.querySelectorAll('.w.cs').forEach(x=>x.classList.remove('cs'));}
+function csPaint(){document.querySelectorAll('.w.cs').forEach(x=>x.classList.remove('cs'));const rb=$('#rb');const HL=window.CSS&&CSS.highlights&&window.Highlight;if(HL)CSS.highlights.delete('cs');if(!rb||!S.cs)return;
+ if(HL){const a=rb.querySelector(`.w[data-i="${S.cs.from}"]`),z=rb.querySelector(`.w[data-i="${S.cs.to}"]`);if(a&&z){const r=document.createRange();r.setStartBefore(a);r.setEndAfter(z);CSS.highlights.set('cs',new Highlight(r));return;}}for(let i=S.cs.from;i<=S.cs.to;i++){const w=rb.querySelector(`.w[data-i="${i}"]`);if(w)w.classList.add('cs');}}
 function csGeo(){const rb=$('#rb');if(!rb||!S.cs)return null;const a=rb.querySelector(`.w[data-i="${S.cs.from}"]`),z=rb.querySelector(`.w[data-i="${S.cs.to}"]`);if(!a||!z)return null;
  const ra=a.getBoundingClientRect(),rz=z.getBoundingClientRect(),pr=PH.getBoundingClientRect();
  return{ra,rz,pr,rc:{left:Math.min(ra.left,rz.left),right:Math.max(ra.right,rz.right),top:ra.top,bottom:rz.bottom,width:Math.max(ra.right,rz.right)-Math.min(ra.left,rz.left)}};}
@@ -408,16 +409,24 @@ OV.addEventListener('pointermove',e=>{if(!S.drag||!S.cs)return;const i=csAt(e.cl
 const csEnd=()=>{if(!S.drag)return;S.drag=null;OV.classList.remove('dragging');csPlace();};OV.addEventListener('pointerup',csEnd);OV.addEventListener('pointercancel',csEnd);
 OV.addEventListener('touchstart',()=>S.touch=true,{passive:true});OV.addEventListener('touchend',()=>S.touch=false,{passive:true});OV.addEventListener('touchcancel',()=>S.touch=false,{passive:true});
 
-// ===== 아래 시트 끌어서 높이 조절 (손잡이·제목 줄) =====
-OV.addEventListener('pointerdown',e=>{const g=e.target.closest('.hdl,.shh');if(!g||e.target.closest('button'))return;const sh=g.closest('.wpop,.sheet.full');if(!sh)return;
- const H=PH.getBoundingClientRect().height;S.shDrag={y:e.clientY,h:sh.getBoundingClientRect().height,H,el:sh,moved:false};g.setPointerCapture(e.pointerId);});
-OV.addEventListener('pointermove',e=>{const d=S.shDrag;if(!d)return;const dy=e.clientY-d.y;if(Math.abs(dy)>4)d.moved=true;const h=Math.max(80,Math.min(d.H*0.94,d.h-dy));d.el.style.maxHeight='none';d.el.style.height=h+'px';d.cur=h;});
-const shUp=()=>{const d=S.shDrag;if(!d)return;S.shDrag=null;if(!d.moved)return;const h=d.cur||d.h;
- if(h<d.H*0.18){S.shH=null;closeOv();return;}
- if(S.ov==='wpop'&&h>d.H*0.6){S.shH=h;S.ov='sheet';renderOv();return;}
- if(S.ov==='sheet'&&h<d.H*0.4){S.shH=h;S.ov='wpop';renderOv();return;}
- S.shH=h;};
-OV.addEventListener('pointerup',shUp);OV.addEventListener('pointercancel',shUp);
+// ===== 아래 시트: 끌거나 튕기면 슉 올라가고 슉 내려가기 (작게 ↔ 크게 ↔ 닫기) =====
+let SD=null;
+function sdStart(el,y,head){const H=PH.getBoundingClientRect().height;if(S.ov==='wpop')S.smallH=Math.min(el.getBoundingClientRect().height,H*0.5);SD={el,y0:y,H,head,on:false,pts:[{y,t:Date.now()}]};}
+function sdMove(y,ev){const d=SD;if(!d)return;const dy=y-d.y0;
+ if(!d.on){if(Math.abs(dy)<6)return;const full=S.ov==='sheet';if(!(d.head||(dy<0&&!full)||(dy>0&&d.el.scrollTop<=0))){SD=null;return;}d.on=true;d.y0=y;d.h0=d.el.getBoundingClientRect().height;}
+ if(ev&&ev.cancelable)ev.preventDefault();const h=Math.max(40,Math.min(d.H*0.94,d.h0-(y-d.y0)));d.el.style.transition='none';d.el.style.maxHeight='none';d.el.style.height=h+'px';d.cur=h;d.pts.push({y,t:Date.now()});if(d.pts.length>5)d.pts.shift();}
+function sdEnd(){const d=SD;SD=null;if(!d||!d.on)return;const a=d.pts[0],b=d.pts[d.pts.length-1],v=(b.y-a.y)/Math.max(1,b.t-a.t),h=d.cur||d.h0;
+ const small=S.smallH||d.H*0.42,full=d.H*0.88;let t;
+ if(v<-0.35)t=full;else if(v>0.35)t=h>small+30?small:0;else t=[0,small,full].reduce((p,c)=>Math.abs(c-h)<Math.abs(p-h)?c:p);
+ d.el.style.transition='height .28s cubic-bezier(.2,.85,.25,1)';d.el.style.height=t+'px';
+ setTimeout(()=>{S.shH=null;if(!t){closeOv();return;}const want=t===full?'sheet':'wpop';if(S.ov!==want){S.ov=want;renderOv();}else{d.el.style.height=t===full?'':'';d.el.style.maxHeight='';}},290);}
+OV.addEventListener('touchstart',e=>{const el=e.target.closest('.wpop,.sheet.full');if(!el)return;sdStart(el,e.touches[0].clientY,!!e.target.closest('.hdl,.shh'));},{passive:true});
+OV.addEventListener('touchmove',e=>{if(SD)sdMove(e.touches[0].clientY,e);},{passive:false});
+OV.addEventListener('touchend',sdEnd);OV.addEventListener('touchcancel',sdEnd);
+// PC 마우스: 손잡이·제목 줄을 끌기
+OV.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;const g=e.target.closest('.hdl,.shh');if(!g||e.target.closest('button'))return;const el=g.closest('.wpop,.sheet.full');if(!el)return;sdStart(el,e.clientY,true);g.setPointerCapture(e.pointerId);});
+OV.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&SD)sdMove(e.clientY);});
+OV.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')sdEnd();});
 let selT;document.addEventListener('selectionchange',()=>{clearTimeout(selT);selT=setTimeout(onSel,260);});
 function onSel(){if(S.cs||S.route.n!=='read'||S.edit||S.ov==='wpop'||S.ov==='sheet')return;const rb=$('#rb'),sel=getSelection();
  if(!sel.rangeCount||sel.isCollapsed){if(S.ov==='bubble'&&!S.bubPress){S.ov=null;renderOv();}return;}
@@ -473,8 +482,7 @@ const A={
  setCov:t=>{const b=book(S.route.b),ko=S.route.lang==='ko';if(ko){b.my.color=t.dataset.c;b.my.img=null;b.my.custom=true;}else{b.cover.color=t.dataset.c;b.cover.img=null;}renderOv();},
  infoAlbum:()=>{S.covTarget={b:S.route.b,ko:S.route.lang==='ko'};$('#fcov').click();},
  search:async()=>{const q=F.q.trim();if(!q){toast('검색어를 적어 줘');return;}F.res=[];toast('찾는 중…');
-  try{const r=await fetch('https://www.googleapis.com/books/v1/volumes?maxResults=15&printType=books&q='+encodeURIComponent(q));const j=await r.json();
-   F.res=(j.items||[]).map(it=>{const v=it.volumeInfo||{};return{title:(v.title||'')+(v.subtitle?': '+v.subtitle:''),author:(v.authors||[]).join(', '),pub:v.publisher||'',img:((v.imageLinks||{}).thumbnail||'').replace('http://','https://'),color:'#e9e5df'};});}
+  try{const r=await fetch('/api/books?q='+encodeURIComponent(q));if(!r.ok)throw 0;const j=await r.json();F.res=(j.items||[]).map(x=>({...x,color:'#e9e5df'}));}
   catch(e){F.res=SEARCH.filter(x=>(x.title+' '+x.author).toLowerCase().includes(q.toLowerCase()));}render();},
  closeRes:()=>{F.res=null;render();},
  pick:t=>{const x=F.res[+t.dataset.i];Object.assign(F,{title:x.title,author:x.author,pub:x.pub,color:x.color,mode:'search',img:x.img||null,res:null,q:''});render();},

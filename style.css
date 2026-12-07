@@ -203,8 +203,14 @@ input,textarea{font:inherit;color:inherit}
 
 /* 폰: 아이폰 기본 메뉴(복사·찾아보기) 대신 두 번 톡 선택 */
 .rd{touch-action:manipulation}
-.w.cs{background:rgba(42,40,38,.13);box-shadow:3px 0 0 rgba(42,40,38,.13),-3px 0 0 rgba(42,40,38,.13)}
+@supports not selector(::highlight(x)){.w.cs{background:rgba(42,40,38,.13);box-shadow:3px 0 0 rgba(42,40,38,.13),-3px 0 0 rgba(42,40,38,.13)}}
 .hdg{position:absolute;width:30px;height:34px;margin-left:-15px;touch-action:none}
 .hdg::before{content:'';position:absolute;left:14px;top:-20px;width:2px;height:22px;background:#2a2826}
 .hdg::after{content:'';position:absolute;left:9px;top:1px;width:12px;height:12px;border-radius:50%;background:#2a2826}
 #ov.dragging .bub{display:none}
+
+::highlight(cs){background-color:rgba(42,40,38,.14)}
+.usp{text-decoration-skip-ink:none}
+#ph{padding-top:env(safe-area-inset-top)}
+.wpop,.sheet.full{will-change:height}
+@media(min-width:431px){#ph{padding-top:18px}}
