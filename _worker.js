@@ -19,15 +19,25 @@ async function openai(env, messages, asJson) {
   const g = !!env.GEMINI_KEY;
   const endpoint = g ? 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions' : 'https://api.openai.com/v1/chat/completions';
   const key = g ? env.GEMINI_KEY : env.OPENAI_KEY;
-  const model = g ? (env.GEMINI_MODEL || 'gemini-flash-latest') : (env.OPENAI_MODEL || 'gpt-4o-mini');
-  const r = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model, messages, ...(g ? { reasoning_effort: 'low' } : {}), ...(asJson ? { response_format: { type: 'json_object' } } : {}) }),
-  });
-  if (!r.ok) throw new Error((g ? 'gemini ' : 'openai ') + r.status + ' ' + (await r.text()).slice(0, 200));
-  const j = await r.json();
-  return j.choices?.[0]?.message?.content || '';
+  // 모델 이름이 바뀌어도 버티게: 앞에서부터 되는 걸 씀
+  const models = g ? [env.GEMINI_MODEL, 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest'].filter(Boolean)
+                   : [env.OPENAI_MODEL || 'gpt-4o-mini'];
+  let last = '';
+  for (const model of models) {
+    const body = { model, messages };
+    if (asJson && !g) body.response_format = { type: 'json_object' };
+    const r = await fetch(endpoint, { method: 'POST', headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (r.ok) { const j = await r.json(); return j.choices?.[0]?.message?.content || ''; }
+    last = (g ? 'gemini ' : 'openai ') + r.status + ' ' + (await r.text()).slice(0, 160);
+    if (r.status !== 404 && r.status !== 400) break; // 모델 문제일 때만 다음 모델로
+  }
+  throw new Error(last);
+}
+
+// AI가 ```json ... ``` 로 감싸서 줘도 읽기
+function parseJSON(t) {
+  const m = String(t).match(/\{[\s\S]*\}/);
+  return JSON.parse(m ? m[0] : t);
 }
 
 export default {
@@ -72,7 +82,7 @@ export default {
               { role: 'system', content: RULES },
               { role: 'user', content: `[문장]\n${sentence}\n[원문 표현]\n${phrase}\n\n원문 표현 자리에 그대로 바꿔 넣을 수 있는 영어 표현 3개를 골라. 시제와 형태를 문장에 맞춰. JSON으로만 답해: {"alts":[{"e":"바꿔 넣을 영어 표현","k":"짧은 한국어 뜻","n":"그 표현이었다면 장면의 느낌이 어떻게 달라지는지 한 문장","ex":"그 표현을 쓴 짧은 영어 예문"}]}` },
             ], true);
-            const parsed = JSON.parse(out);
+            const parsed = parseJSON(out);
             return json({ result: Array.isArray(parsed.alts) ? parsed.alts.slice(0, 3) : [] });
           }
           return json({ error: 'unknown task' }, 400);
