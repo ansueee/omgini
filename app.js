@@ -135,6 +135,40 @@ function bindCrop(){const fr=$('#cfr');if(!fr)return;cropPaint();const P=new Map
  fr.addEventListener('wheel',e=>{e.preventDefault();const p=pos(e);cropZoom(S.crop.z*(e.deltaY<0?1.08:1/1.08),p.x,p.y);},{passive:false});
  const z=$('#czoom');if(z)z.addEventListener('input',()=>cropZoom(+z.value));}
 function cropOut(){const c=S.crop,k=cropBase()*c.z,cv=document.createElement('canvas');cv.width=640;cv.height=960;const x=cv.getContext('2d'),im=$('#cimg');x.drawImage(im,-c.x/k,-c.y/k,CFW/k,CFH/k,0,0,640,960);return cv.toDataURL('image/jpeg',.86);}
+
+// ===== PC: 화면 키보드를 눌러서 한글 쓰기 (두벌식 조합) =====
+const HC='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',HV='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ',HJ=['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+const HVV={'ㅗㅏ':'ㅘ','ㅗㅐ':'ㅙ','ㅗㅣ':'ㅚ','ㅜㅓ':'ㅝ','ㅜㅔ':'ㅞ','ㅜㅣ':'ㅟ','ㅡㅣ':'ㅢ'},HJJ={'ㄱㅅ':'ㄳ','ㄴㅈ':'ㄵ','ㄴㅎ':'ㄶ','ㄹㄱ':'ㄺ','ㄹㅁ':'ㄻ','ㄹㅂ':'ㄼ','ㄹㅅ':'ㄽ','ㄹㅌ':'ㄾ','ㄹㅍ':'ㄿ','ㄹㅎ':'ㅀ','ㅂㅅ':'ㅄ'};
+const HSH={'ㅂ':'ㅃ','ㅈ':'ㅉ','ㄷ':'ㄸ','ㄱ':'ㄲ','ㅅ':'ㅆ','ㅐ':'ㅒ','ㅔ':'ㅖ'};
+const hSyl=(c,v,j)=>String.fromCharCode(0xAC00+(c*21+v)*28+j);
+function hAdd(t,ch){const L=t.slice(-1),P=t.slice(0,-1),code=L.charCodeAt(0)-0xAC00,isS=code>=0&&code<11172;
+ if(HV.includes(ch)){
+  if(isS){const j=code%28,v=(code/28|0)%21,c=code/588|0;
+   if(j){const jj=HJ[j],sp=Object.entries(HJJ).find(([k,x])=>x===jj);let keep=0,mv=jj;if(sp){keep=HJ.indexOf(sp[0][0]);mv=sp[0][1];}const ci=HC.indexOf(mv);if(ci<0)return t+ch;return P+hSyl(c,v,keep)+hSyl(ci,HV.indexOf(ch),0);}
+   const vv=HVV[HV[v]+ch];if(vv)return P+hSyl(c,HV.indexOf(vv),0);return t+ch;}
+  const ci=HC.indexOf(L);if(L&&ci>=0)return P+hSyl(ci,HV.indexOf(ch),0);
+  const vv=HVV[L+ch];if(vv)return P+vv;return t+ch;}
+ if(isS){const j=code%28,base=code-j;
+  if(!j){const ji=HJ.indexOf(ch);if(ji>0)return P+String.fromCharCode(0xAC00+base+ji);return t+ch;}
+  const jj=HJJ[HJ[j]+ch];if(jj)return P+String.fromCharCode(0xAC00+base+HJ.indexOf(jj));}
+ return t+ch;}
+let KSH=false;
+PH.addEventListener('pointerdown',e=>{const k=e.target.closest('.kbd .kk');if(!k)return;e.preventDefault();
+ const ed=$('#edx')||document.querySelector('#ml .mt'),ta=ed&&ed.tagName==='TEXTAREA';if(!ed)return;
+ const get=()=>ta?ed.value:ed.textContent.replace(/ /g,' '),put=v=>{if(ta){ed.value=v;ed.setSelectionRange(v.length,v.length);}else{ed.textContent=v;caretEnd(ed);}ed.dispatchEvent(new Event('input',{bubbles:true}));if(ta&&typeof autoH==='function')autoH(ed);};
+ ed.focus();k.classList.add('kp');setTimeout(()=>k.classList.remove('kp'),120);
+ const kind=k.dataset.k;
+ if(kind==='shift'){KSH=!KSH;k.classList.toggle('on',KSH);return;}
+ if(kind==='bs'){put(get().slice(0,-1));return;}
+ if(kind==='sp'){put(get()+' ');return;}
+ if(kind==='en'){if(ta)put(get()+'\n');else ed.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));return;}
+ let ch=k.textContent.trim();if(!(HC.includes(ch)||HV.includes(ch)))return;
+ if(KSH){ch=HSH[ch]||ch;KSH=false;const sh=k.parentElement.parentElement.querySelector('[data-k=shift]');if(sh)sh.classList.remove('on');}
+ put(hAdd(get(),ch));});
+
+// ===== PC: 폰 화면이 창 높이에 맞게 (스크롤 없이 전체가 보이게) =====
+function fitPh(){if(innerWidth<=430){PH.style.zoom='';return;}const z=Math.min(1,(innerHeight-24)/(852+0));PH.style.zoom=z<1?String(z):'';}
+addEventListener('resize',fitPh);fitPh();
 // ===== 예시 책: 오 헨리 「크리스마스 선물」 (퍼블릭 도메인) + 단어장·스크랩·메모 =====
 function seedMagi(){if(typeof MAGI==='undefined')return;const b=mkBook({title:'The Gift of the Magi',author:'O. Henry',pub:'1905',color:'#1F5A7A'});
  MAGI.forEach(([n,sub,paras])=>addParas(b,n,sub,paras));
@@ -331,7 +365,7 @@ function koHTML(b){let h='',placed=false;
   if(open)h+='</p>';if(!/class="?(ks|dots|nxt)/.test(h.slice(hh)))h=h0;});return h;}
 function scrapSq(b,sid){const sc=b.scraps.find(x=>b.toks[x.from].sid===sid);return sc?`<i class=sq style="background:${sc.color}"></i>`:'';}
 function kbdHTML(){const r=a=>`<div class=krow>${a}</div>`,k=s=>s.split('').map(c=>`<div class=kk>${c}</div>`).join('');
- return`<div class=kbd><div class=kcap>키보드 미리보기 (아이폰 15 Pro 높이)</div>${r(k('ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ'))}${r(k('ㅁㄴㅇㄹㅎㅗㅓㅏㅣ'))}${r('<div class="kk f">⇧</div>'+k('ㅋㅌㅊㅍㅠㅜㅡ')+'<div class="kk f">⌫</div>')}${r('<div class="kk f">123</div><div class="kk f">☺</div><div class="kk sp2">스페이스</div><div class="kk rt">↵</div>')}</div>`;}
+ return`<div class=kbd><div class=kcap>키보드를 눌러서 직접 써 볼 수 있어요</div>${r(k('ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ'))}${r(k('ㅁㄴㅇㄹㅎㅗㅓㅏㅣ'))}${r('<div class="kk f" data-k=shift>⇧</div>'+k('ㅋㅌㅊㅍㅠㅜㅡ')+'<div class="kk f" data-k=bs>⌫</div>')}${r('<div class="kk f">123</div><div class="kk f">☺</div><div class="kk sp2" data-k=sp>스페이스</div><div class="kk rt" data-k=en>↵</div>')}</div>`;}
 function vOm(b){const ing=!!S.ed;
  return`${SB}${hdr(b,'om')}${postsHTML(b)}<div class="en${ing?' ing':''}${b.toks.length>8000?' long':''}" id=en>${enHTML(b,true)}<div style=height:70%></div></div><div class=ko id=ko>${koHTML(b)}<div style=height:50%></div></div>
  ${ing?`<button class="edsrch${COARSE?'':' k'}" data-a=kpOpen aria-label="사전 찾기"><svg width=18 height=18 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round><circle cx=11 cy=11 r=6.5 /><path d="m16 16 4.5 4.5"/></svg></button><button class="edfab${COARSE?'':' k'}" data-a=edDone>완료</button>${COARSE?'':kbdHTML()}`:barHTML(b,'om')}`;}
@@ -887,6 +921,6 @@ $('#fcov').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;
 if(window.visualViewport){const vv=visualViewport;const fit=()=>{if(innerWidth>430){PH.style.height='';PH.style.transform='';return;}
  PH.style.height=vv.height+'px';PH.style.transform=vv.offsetTop?`translateY(${vv.offsetTop}px)`:'';if(document.scrollingElement)document.scrollingElement.scrollTop=0;};
  vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));fit();}
-if(location.search.includes('dbg'))window.DBG={S,go,book,dictFetch,CACHE};
+if(location.search.includes('dbg'))window.DBG={S,go,book,dictFetch,CACHE,A,openPop,renderOv,render,setCap:o=>{CAP=o;}};
 loadState().then(async()=>{S.seeds=S.seeds||[];if(!S.seeds.includes('lib1')&&!location.search.includes('sample')){seedLibAll();S.seeds.push('lib1','lib2','magi');saveSoon();}if(!S.seeds.includes('lib2')&&typeof LIB!=='undefined'){const g=S.books.find(b=>b.title==='The Great Gatsby');const at=g?g.added:U++;if(g){S.books=S.books.filter(b=>b!==g);S.cards=S.cards.filter(c=>c.bookId!==g.id);}if(!S.books.some(b=>b.title==='Jane Eyre')){const o=LIB.find(o=>o.title==='Jane Eyre');if(o){const nb=seedLib(o);nb.added=at;}}S.seeds.push('lib2');saveSoon();}if(!S.seeds.includes('p2')){S.books.forEach(b=>{if((b.cover.color||'').toUpperCase()==='#EE5A24')b.cover.color='#9A6E86';if(b.my&&(b.my.color||'').toUpperCase()==='#EE5A24')b.my.color='#9A6E86';if(b.scol&&(b.scol.join()===P1PCOL.join()||b.scol.join()===OLDPCOL.join()))b.scol=[...PCOL];});S.seeds.push('p2');saveSoon();}if(!S.seeds.includes('p1')){S.books.forEach(b=>{const k=(b.cover.color||'').toLowerCase();if(P1MAP[k])b.cover.color=P1MAP[k];const m=(b.my&&b.my.color||'').toLowerCase();if(P1MAP[m])b.my.color=P1MAP[m];if(b.scol&&b.scol.join()===OLDPCOL.join())b.scol=[...PCOL];});S.seeds.push('p1');saveSoon();}if(!S.seeds.includes('bgw')){S.books.forEach(b=>{if(b.my&&b.my.bg==='#fbf7ef')b.my.bg='#ffffff';});S.seeds.push('bgw');saveSoon();}render();let ch=false;for(const b of S.books)for(const c of [b.cover,b.my]){if(c&&c.img&&c.img.startsWith('data:')&&c.img.length>250000){c.img=await shrinkImg(c.img,640,false);ch=true;}}if(ch){saveSoon();render();}});
 }

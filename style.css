@@ -464,3 +464,5 @@ button:active{transform:scale(.97)}
 .cfr img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;user-select:none;-webkit-user-drag:none;pointer-events:none}
 .czr{display:flex;align-items:center;gap:10px;width:240px;color:#8a8580;font-size:15px}.czr input{flex:1;accent-color:var(--pt)}
 .crop .dbtn{width:100%}.crop .dok{background:var(--pt);color:#fff}
+.kk{cursor:pointer;user-select:none;-webkit-user-select:none}.kk.kp{background:#e6e3de}.kk.f.on{background:#fff;color:#2a2826}
+@media(min-width:431px){body{padding:12px 0;min-height:0}}
