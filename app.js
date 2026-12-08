@@ -352,7 +352,7 @@ function memoRows(b){const ss=b.sents.filter(s=>b.notes[s.sid]!=null);return ss.
 function memoPane(b){return`<div class="mpane${S.medit?' ed':''}"><div class=mgrip></div><div class=mph><b>메모</b><span class=sp></span><button class=madd data-a=mAdd>+ 메모</button><button class=ib data-a=memo style="font-size:16px">✕</button></div><div class=mlist id=ml>${memoRows(b)}<div style=height:40%></div></div><button class="edfab mdone" data-a=mDone>완료</button></div>`;}
 
 // ---------- 엶: 읽기 ----------
-function vRead(b){return`${SB}${hdr(b,'yeom')}${S.edit?'':postsHTML(b)}<div class=rw><div class="rd${b.toks.length>8000?' long':''}" id=rb>${S.edit?b.chs.map(ch=>`<div class=chm>${esc(chLabel(ch))} · 원문 고치기</div><textarea class="in ta ed" data-n=${ch.n}>${esc(ch.paras.join('\n'))}</textarea>`).join(''):enHTML(b)+nextChBtn(b)}<div style=height:120px></div></div>${S.edit?'':'<div class=sth id=sth></div>'}</div>${S.memo&&!S.edit?memoPane(b):''}${S.edit?'':barHTML(b,'yeom')}`;}
+function vRead(b){return`${SB}${hdr(b,'yeom')}${S.edit?'':postsHTML(b)}<div class=rw><div class="rd${b.toks.length>8000?' long':''}" id=rb>${S.edit?b.chs.map(ch=>`<div class="chm chmed"><span>#${ch.n}</span><input class=chsub data-n=${ch.n} value="${esc(ch.sub||'')}" placeholder="소제목 (선택)" enterkeyhint=done></div><textarea class="in ta ed" data-n=${ch.n}>${esc(ch.paras.join('\n'))}</textarea>`).join(''):enHTML(b)+nextChBtn(b)}<div style=height:120px></div></div>${S.edit?'':'<div class=sth id=sth></div>'}</div>${S.memo&&!S.edit?memoPane(b):''}${S.edit?'':barHTML(b,'yeom')}`;}
 
 // ---------- 옮: 옮기는 중 ----------
 function koHTML(b){let h='',placed=false;
@@ -837,7 +837,7 @@ const A={
   const b=book(CAP.b);addParas(b,n,CAP.sub.trim(),paras);S.hist.pop();S.route={n:'book',b:b.id,lang:'en'};render();toast(`#${n}에 ${paras.length}문단 등록했어요`);},
  rmenu:()=>{S.ov='rmenu';renderOv();},
  edit:()=>{S.edit=true;closeOv(true);render();},
- editSave:()=>{const b=book(S.route.b);SC.querySelectorAll('.ed').forEach(t=>{const ch=b.chs.find(x=>x.n===+t.dataset.n);if(ch)ch.paras=t.value.split(/\n+/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);});build(b);S.edit=false;render();toast('원문을 고쳤어요');},
+ editSave:()=>{const b=book(S.route.b);SC.querySelectorAll('.chsub').forEach(i=>{const ch=b.chs.find(x=>x.n===+i.dataset.n);if(ch){const v=i.value.replace(/\s+/g,' ').trim();if(v)ch.sub=v;else delete ch.sub;}});SC.querySelectorAll('.ed').forEach(t=>{const ch=b.chs.find(x=>x.n===+t.dataset.n);if(ch)ch.paras=t.value.split(/\n+/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);});build(b);S.edit=false;render();toast('원문을 고쳤어요');},
  cropOk:()=>{const c=S.crop,u=cropOut();S.crop=null;c.ok(u);},
  cropNo:()=>{const c=S.crop;S.crop=null;c.no();},
  memo:()=>{{const b=book(S.route.b);if(b&&S.medit)mEnd(b);}S.memo=!S.memo;S.medit=null;closeOv(true);render();},

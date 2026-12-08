@@ -516,3 +516,7 @@ button:active{transform:scale(.97)}
 .chedit{font-size:14px;color:#b3aea8;padding:2px 6px;flex:none}
 
 .cclose{display:block;margin:14px auto 0;padding:9px 26px;border-radius:20px;background:#f1eee9;color:#2a2826;font-size:14px;font-weight:600}
+
+.chmed{display:flex;align-items:center;gap:8px}.chmed span{flex:none}
+.chsub{flex:1;min-width:0;border:0;border-bottom:1px solid #e6e2dc;background:transparent;font:inherit;font-size:13px;padding:4px 2px;outline:none;color:#2a2826}
+.chsub::placeholder{color:#c4bfb9}
