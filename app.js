@@ -187,7 +187,7 @@ seedScrap(b2,'3.0.2','and');seedScrap(b3,'2.1.1','the');b3.notes['2.1.1']='too ~
 // ---------- 라우팅 ----------
 function tabOf(r){if(r.n==='book')return r.lang==='ko'?'om':'yeom';return({shelf:'yeom',add:'yeom',cap:'yeom',manual:'yeom',read:'yeom',omShelf:'om',omWork:'om',kr:'om',amShelf:'am',amBook:'am',card:'am',allSc:'am'})[r.n];}
 const rootOf=t=>({n:t==='yeom'?'shelf':t==='om'?'omShelf':'amShelf'});
-function reset(){S.edit=false;S.memo=false;S.ed=null;closeOv(true);}
+function reset(){S.edit=false;S.memo=false;S.medit=null;S.ed=null;closeOv(true);}
 function go(r){S.hist.push(S.route);S.route=r;reset();render();}
 function back(){S.route=S.hist.pop()||rootOf(S.tab);reset();render();}
 function tabs(){return`<div class=tabs>${[['yeom','엶'],['om','옮'],['am','앎']].map(([k,l])=>`<button class="${S.tab===k?'on':''}" data-a=tab data-t=${k}>${l}</button>`).join('')}</div>`;}
@@ -263,8 +263,8 @@ function tokEN(b,i){const sc=b.scraps.find(x=>x.from===i),u=useAt(b,i);
  return`<span class="w${u?' ul':''}" data-i=${i}${u?` data-a=upop data-c=${u.c.id} data-k=${u.k}`:''}>${sc?`<i class=sq style="background:${sc.color}"></i>`:''}${esc(b.toks[i].w)}</span>`;}
 function enHTML(b,om){let h='';b.chs.forEach(ch=>{h+=`<div class=chm data-ch=${ch.n}>${esc(chLabel(ch))}</div>`;let pi=-1;b.sents.filter(s=>s.ch===ch.n).forEach(s=>{if(s.pi!==pi){if(pi>=0)h+='</p>';pi=s.pi;h+='<p class=pg>';}
  h+=`<span class=s data-sid="${s.sid}"${om?` data-a=edit`:''}>`;for(let i=s.from;i<=s.to;i++){h+=tokEN(b,i);if(i<s.to){const u=useAt(b,i),v=useAt(b,i+1);h+=u&&v&&u.c===v.c&&u.k===v.k?`<span class="ul usp" data-a=upop data-c=${u.c.id} data-k=${u.k}> </span>`:' ';}}h+='</span> ';});if(pi>=0)h+='</p>';});return h;}
-function memoRows(b){const ss=b.sents.filter(s=>b.notes[s.sid]!=null);return ss.length?ss.map(s=>`<div class=mrow data-sid="${s.sid}"><div class=me>#${s.ch} · ${esc(s.text.split(' ').slice(0,6).join(' '))}…</div><textarea rows=1 class=mt data-sid="${s.sid}" placeholder="생각나는 대로 냅다 적기">${esc(b.notes[s.sid])}</textarea></div>`).join(''):'<div class=mempty>위 문장을 누르면 그 자리에 메모가 생겨</div>';}
-function memoPane(b){return`<div class=mpane><div class=mph><b>메모</b><span class=sub>위 문장을 누르면 메모 추가</span><span class=sp></span><button class=ib data-a=memo style="font-size:16px">✕</button></div><div class=mlist id=ml>${memoRows(b)}<div style=height:70%></div></div></div>`;}
+function memoRows(b){const ss=b.sents.filter(s=>b.notes[s.sid]!=null);return ss.length?ss.map(s=>{const ed=S.medit===s.sid;return`<div class="mrow${ed?' act':''}" data-sid="${s.sid}"><button class=mtag data-a=mjump data-sid="${s.sid}">#${s.ch} · ${esc(s.text.split(' ').slice(0,6).join(' '))}…</button>${ed?`<textarea rows=1 class=mt data-sid="${s.sid}" placeholder="생각나는 대로 냅다 적기">${esc(b.notes[s.sid])}</textarea>`:`<div class=mv data-sid="${s.sid}">${esc(b.notes[s.sid])||'<span class=mvh>(빈 메모)</span>'}</div>`}</div>`;}).join(''):'<div class=mempty>+ 메모를 누르면 지금 읽는 문장에 메모가 붙어</div>';}
+function memoPane(b){return`<div class="mpane${S.medit?' ed':''}"><div class=mph><b>메모</b><span class=sub>두 번 톡 = 고치기 · 태그 = 그 자리로</span><span class=sp></span><button class=madd data-a=mAdd>+ 메모</button><button class=ib data-a=memo style="font-size:16px">✕</button></div><div class=mlist id=ml>${memoRows(b)}<div style=height:40%></div></div><button class="edfab mdone" data-a=mDone>완료</button></div>`;}
 
 // ---------- 엶: 읽기 ----------
 function vRead(b){return`${SB}${hdr(b,'yeom')}${S.edit?'':postsHTML(b)}<div class=rw><div class=rd id=rb>${S.edit?b.chs.map(ch=>`<div class=chm>${esc(chLabel(ch))} · 원문 고치기</div><textarea class="in ta ed" data-n=${ch.n}>${esc(ch.paras.join('\n'))}</textarea>`).join(''):enHTML(b)}<div style=height:120px></div></div>${S.edit?'':'<div class=sth id=sth></div>'}</div>${S.memo&&!S.edit?memoPane(b):''}${S.edit?'':barHTML(b,'yeom')}`;}
@@ -449,21 +449,18 @@ function bindThumb(rb){const th=$('#sth');if(!th)return;let g=null;const rw=th.p
 function anchorSid(box,ratio){const top=box.getBoundingClientRect().top+box.clientHeight*ratio;for(const s of box.querySelectorAll('[data-sid]')){if(s.getBoundingClientRect().bottom>top)return s.dataset.sid;}return null;}
 function trackPos(b){const rb=$('#rb');const sid=anchorSid(rb,0.08);if(sid)b.pos=sid;updBar(b);
  const th=$('#sth');if(th){const m=rb.scrollHeight-rb.clientHeight;th.style.top=(12+(m>0?rb.scrollTop/m:0)*(rb.clientHeight-129-24))+'px';}
- if($('#ml'))memoSync(b);}
-// 메모: 비율 맞춰 — 지금 읽는 문장 이후의 첫 메모가 메모 칸 위쪽에 오게
-function memoSync(b){const ml=$('#ml');if(!ml||S.rsync||(document.activeElement&&document.activeElement.classList.contains('mt')))return;S.msync=true;setTimeout(()=>S.msync=false,80);
- const idx=b.sents.findIndex(s=>s.sid===b.pos);let row=null;for(const r of ml.querySelectorAll('.mrow')){row=r;if(b.sents.findIndex(s=>s.sid===r.dataset.sid)>=idx)break;}
- if(row)ml.scrollTop=row.offsetTop-10;}
+}
 function markAct(sid){document.querySelectorAll('#rb .s.mact').forEach(s=>s.classList.remove('mact'));if(sid){const s=$(`#rb .s[data-sid="${sid}"]`);if(s)s.classList.add('mact');}}
-function bindMemo(b){const ml=$('#ml');if(!ml)return;ml.querySelectorAll('.mt').forEach(autoH);
+// 메모: 그냥 넘겨 보기 · 두 번 톡하면 고치기 · 태그 누르면 본문이 그 자리로
+function bindMemo(b){const ml=$('#ml');if(!ml)return;let lt={t:0,sid:null};
  ml.addEventListener('input',e=>{const t=e.target;if(!t.classList.contains('mt'))return;b.notes[t.dataset.sid]=t.value;autoH(t);});
- ml.addEventListener('focusin',e=>{if(!e.target.classList.contains('mt'))return;markAct(e.target.dataset.sid);const mp=$('.mpane');mp.classList.add('kb');if(!COARSE&&!$('#mkbd')){mp.insertAdjacentHTML('afterend',kbdHTML().replace('class=kbd','class=kbd id=mkbd'));const br=$('#screen .bar');if(br)br.style.display='none';}});
- ml.addEventListener('scroll',()=>{if(S.msync||(document.activeElement&&document.activeElement.classList.contains('mt')))return;const r=[...ml.querySelectorAll('.mrow')].find(x=>x.offsetTop>=ml.scrollTop-4);if(!r)return;S.rsync=true;scrollToSid($('#rb'),r.dataset.sid,0.15);setTimeout(()=>S.rsync=false,80);});
- ml.addEventListener('focusout',e=>{const t=e.target;if(!t.classList.contains('mt'))return;markAct(null);setTimeout(()=>{if(document.activeElement&&document.activeElement.classList.contains('mt'))return;const mp=$('.mpane');if(mp)mp.classList.remove('kb');const k=$('#mkbd');if(k)k.remove();const br=$('#screen .bar');if(br)br.style.display='';},0);if(!t.value.trim()){delete b.notes[t.dataset.sid];setTimeout(()=>{if($('#ml'))refreshMemo(b);},0);}});}
-function refreshMemo(b,focusSid){const ml=$('#ml');if(!ml)return;ml.innerHTML=memoRows(b)+'<div style=height:70%></div>';bindMemoRows(b);
- if(focusSid){const t=ml.querySelector(`.mt[data-sid="${focusSid}"]`);if(t){ml.scrollTop=t.parentElement.offsetTop-10;t.focus();}}}
-function bindMemoRows(b){const ml=$('#ml');if(ml)ml.querySelectorAll('.mt').forEach(autoH);}
-function addMemo(b,sid){if(b.notes[sid]==null)b.notes[sid]='';refreshMemo(b,sid);}
+ ml.addEventListener('click',e=>{const v=e.target.closest('.mv');if(!v)return;const sid=v.dataset.sid,now=Date.now();
+  if(lt.sid===sid&&now-lt.t<400){lt={t:0,sid:null};if(S.medit&&S.medit!==sid)mEnd(b);mEdit(b,sid);return;}lt={t:now,sid};});
+ ml.addEventListener('focusin',e=>{if(!e.target.classList.contains('mt')||COARSE||$('#mkbd'))return;$('.mpane').insertAdjacentHTML('afterend',kbdHTML().replace('class=kbd','class=kbd id=mkbd'));const br=$('#screen .bar');if(br)br.style.display='none';});}
+function mKbdOff(){const k=$('#mkbd');if(k)k.remove();const br=$('#screen .bar');if(br)br.style.display='';}
+function refreshMemo(b){const ml=$('#ml');if(!ml)return;const st=ml.scrollTop;ml.innerHTML=memoRows(b)+'<div style=height:40%></div>';ml.scrollTop=st;ml.querySelectorAll('.mt').forEach(autoH);const mp=$('.mpane');if(mp)mp.classList.toggle('ed',!!S.medit);}
+function mEdit(b,sid){S.medit=sid;refreshMemo(b);markAct(sid);const t=$(`#ml .mt[data-sid="${sid}"]`);if(!t)return;autoH(t);t.focus();const n=t.value.length;try{t.setSelectionRange(n,n);}catch(e){}const ml=$('#ml');if(t.parentElement.offsetTop<ml.scrollTop||t.parentElement.offsetTop>ml.scrollTop+ml.clientHeight-60)ml.scrollTop=t.parentElement.offsetTop-10;}
+function mEnd(b){const sid=S.medit;if(!sid)return;const t=$(`#ml .mt[data-sid="${sid}"]`);if(t){b.notes[sid]=t.value;t.blur();}if(!(b.notes[sid]||'').trim())delete b.notes[sid];S.medit=null;markAct(null);mKbdOff();refreshMemo(b);saveSoon();}
 function scrollToSid(box,sid,a){const el=box&&box.querySelector(`[data-sid="${sid}"]`);if(el)box.scrollTop=el.offsetTop-box.clientHeight*(a??0.25);}
 function ensureVis(box,el){if(!box||!el)return;if(el.offsetTop<box.scrollTop+8||el.offsetTop>box.scrollTop+box.clientHeight-40)box.scrollTop=el.offsetTop-box.clientHeight*0.3;}
 const FLN=['fl0','fl1','fl2','fl3','fl4','fl5'];
@@ -620,7 +617,7 @@ function after(r,b){
    rb.addEventListener('click',e=>{const w=e.target.closest('.w'),now=Date.now();
     if(TOUCH&&!S.memo&&w&&!w.classList.contains('ul')){const i=+w.dataset.i;if(now-LT.t<380&&LT.i===i){LT={t:0,i:-1};csStart(i);return;}LT={t:now,i};}
     if(S.ov==='bubble'){const sel=getSelection();if(S.cs||!sel.rangeCount||sel.isCollapsed)closeOv();return;}
-    const sel=getSelection();if(S.memo&&!S.swiped&&(!sel.rangeCount||sel.isCollapsed)&&!e.target.closest('.ul')){const s=e.target.closest('.s');if(s)addMemo(b,s.dataset.sid);}});
+});
    swipe(rb,dx=>{if(dx<0)toMode(b,'om');});}
   else{swipe(rb,dx=>{if(dx>0)toMode(b,'om');});
    let lt={t:0,x:0,y:0};rb.addEventListener('click',e=>{if(S.swiped)return;const now=Date.now();
@@ -640,7 +637,7 @@ function after(r,b){
   swipe(en,dx=>toMode(b,dx>0?'yeom':'ko'));}
  
 }
-function toMode(b,m){closeOv(true);getSelection().removeAllRanges();S.memo=false;S.ed=null;S.edit=false;S.route={n:m==='yeom'?'read':m==='om'?'omWork':'kr',b:b.id,sid:b.pos};render();}
+function toMode(b,m){closeOv(true);getSelection().removeAllRanges();S.memo=false;S.medit=null;S.ed=null;S.edit=false;S.route={n:m==='yeom'?'read':m==='om'?'omWork':'kr',b:b.id,sid:b.pos};render();}
 
 // ---------- 액션 ----------
 const A={
@@ -679,7 +676,10 @@ const A={
  rmenu:()=>{S.ov='rmenu';renderOv();},
  edit:()=>{S.edit=true;closeOv(true);render();},
  editSave:()=>{const b=book(S.route.b);SC.querySelectorAll('.ed').forEach(t=>{const ch=b.chs.find(x=>x.n===+t.dataset.n);if(ch)ch.paras=t.value.split(/\n+/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);});build(b);S.edit=false;render();toast('원문을 고쳤어');},
- memo:()=>{S.memo=!S.memo;closeOv(true);render();},
+ memo:()=>{S.memo=!S.memo;S.medit=null;closeOv(true);render();},
+ mAdd:()=>{const b=book(S.route.b);if(S.medit)mEnd(b);const sid=b.pos||(b.sents[0]&&b.sents[0].sid);if(!sid)return;if(b.notes[sid]==null)b.notes[sid]='';mEdit(b,sid);},
+ mDone:()=>mEnd(book(S.route.b)),
+ mjump:t=>{const b=book(S.route.b),sid=t.dataset.sid;scrollToSid($('#rb'),sid,0.25);b.pos=sid;markAct(sid);if(!S.medit)setTimeout(()=>{if(!S.medit)markAct(null);},1400);},
  jump:t=>jump(book(S.route.b),t.dataset.sc),
  mode:t=>{const b=book(S.route.b),cur={read:'yeom',omWork:'om',kr:'ko'}[S.route.n];if(t.dataset.m!==cur)toMode(b,t.dataset.m);},
  scrap:()=>{const b=book(S.route.b),{from,to}=S.sel;b.scraps.push({id:nid('s'),from,to,ch:b.toks[from].ch,text:b.toks.slice(from,to+1).map(x=>x.w).join(' '),color:b.scol[b.scraps.length%b.scol.length]});getSelection().removeAllRanges();closeOv(true);render();toast('스크랩했어 · 위 책갈피');},
