@@ -208,7 +208,7 @@ let F;const resetF=()=>F={tab:'info',gq:'',gres:null,q:'',res:null,mode:'gen',im
 function vAdd(){const prev=F.img?`<div class=cv style="background-image:url(${F.img})"></div>`:F.mode==='album'?`<div class="cv dash" data-a=pickCover>앨범에서 선택</div>`:`<div class="cv gen ${F.mode==='gen'?'dash':''}" style="background:${F.mode==='gen'?'#fff':F.color};color:${F.mode!=='gen'&&isDark(F.color)?'#fff':INK}"><span id=cvt>${esc(F.title||'제목을 입력하세요')}</span></div>`;
  const atabs=`<div class="seg addseg"><button class="${F.tab==='info'?'on':''}" data-a=addTab data-t=info>책 정보 검색</button><button class="${F.tab==='classic'?'on':''}" data-a=addTab data-t=classic>고전 원서 불러오기</button></div>`;
  if(F.tab==='classic')return`${SB}<div class=hd><button class=ib data-a=back>‹</button><div class=t>새 책 등록</div><span class=ib></span></div>${atabs}<div class=body>
- <div class=fnote style="margin:0 0 12px">저작권이 끝난 고전(프로젝트 구텐베르크)은 <b>본문까지 통째로</b> 불러와. 사진 안 찍어도 돼.</div>
+ <div class=fnote style="margin:0 0 12px">저작권이 끝난 고전(프로젝트 구텐베르크)은 <b>본문까지 통째로</b> 불러와.</div>
  <div class=srow><input class=in id=gq placeholder="제목이나 작가 (영어로)" value="${esc(F.gq)}" enterkeyhint=search><button class="sbtn on" data-a=gsearch>검색</button></div>
  ${F.gloading?`<div class=oload><span class=spin></span>${esc(F.gloading)}</div>`:''}
  ${F.gres?(F.gres.length?`<div class=res>${F.gres.map((x,i)=>`<div class=ri data-a=gpick data-i=${i}><div class=rc style="background:#e9e5df;${x.img?`background-image:url(${x.img});background-size:cover;background-position:center`:''}"></div><div><div class=rt>${esc(x.title)}</div><div class=ra>${esc(x.author)}</div></div></div>`).join('')}</div>`:'<div class=ri0>찾는 고전이 없어. 영어 제목으로 다시 찾아봐.</div>'):''}

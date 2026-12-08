@@ -103,13 +103,20 @@ export default {
         // 고전 원서 본문 가져오기 (구텐베르크 머리말·라이선스 잘라냄)
         const id = parseInt(url.searchParams.get('id') || '', 10);
         if (!id) return json({ error: 'bad id' }, 400);
-        const m = await fetch('https://gutendex.com/books/' + id, { headers: { 'User-Agent': 'omgini (student project)' } });
-        if (!m.ok) return json({ error: 'gutendex ' + m.status }, 502);
-        const b = await m.json(), f = b.formats || {};
+        // 책 정보 (실패해도 본문은 따로 시도)
+        let b = {}, f = {};
+        try { const m = await fetch('https://gutendex.com/books/' + id, { headers: { 'User-Agent': 'omgini (student project)' } }); if (m.ok) { b = await m.json(); f = b.formats || {}; } } catch (e) {}
         const key = ['text/plain; charset=utf-8', 'text/plain; charset=us-ascii', 'text/plain'].find(k => f[k]) || Object.keys(f).find(k => k.startsWith('text/plain'));
-        if (!key) return json({ error: 'no text' }, 404);
-        const t = await fetch(f[key].replace('http://', 'https://'), { headers: { 'User-Agent': 'omgini (student project)' } });
-        if (!t.ok) return json({ error: 'gutenberg ' + t.status }, 502);
+        // 본문: 구텐베르크 본 서버 → 미러 서버 순서로
+        const urls = [key && f[key].replace('http://', 'https://'), `https://www.gutenberg.org/cache/epub/${id}/pg${id}.txt`, `https://www.gutenberg.org/ebooks/${id}.txt.utf-8`,
+          `https://gutenberg.pglaf.org/cache/epub/${id}/pg${id}.txt`, `https://aleph.gutenberg.org/cache/epub/${id}/pg${id}.txt`].filter(Boolean);
+        let t = null, why = [];
+        for (const u of urls) {
+          try { const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 (omgini student project)', 'Accept': 'text/plain' }, redirect: 'follow' });
+            if (r.ok) { const ct = r.headers.get('content-type') || ''; if (!/html/i.test(ct)) { t = r; break; } why.push(new URL(u).host + ' html'); } else why.push(new URL(u).host + ' ' + r.status); }
+          catch (e) { why.push(new URL(u).host + ' ' + e.message); }
+        }
+        if (!t) return json({ error: '본문 못 받음 · ' + why.join(' / ') }, 502);
         let text = (await t.text()).replace(/\r\n?/g, '\n');
         const a = text.search(/\*\*\*\s*START OF (THE|THIS) PROJECT GUTENBERG[^\n]*\n/i);
         if (a >= 0) text = text.slice(text.indexOf('\n', a) + 1);
