@@ -256,6 +256,8 @@ export default {
       }
       return json({ error: 'not found' }, 404);
     }
-    return env.ASSETS.fetch(req);
+    const res=await env.ASSETS.fetch(req);
+    if(/\.(html|js|css)$|\/$/.test(url.pathname)){const r2=new Response(res.body,res);r2.headers.set('Cache-Control','no-cache');return r2;}
+    return res;
   },
 };
