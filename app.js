@@ -1,4 +1,7 @@
 {
+// 주인 기기 표시: ?owner=암호 로 한 번 열면 이 기기에 저장, AI 요청에 함께 보냄
+(()=>{try{const q=new URLSearchParams(location.search),o=q.get('owner');if(o!==null){o?localStorage.setItem('omgini-owner',o):localStorage.removeItem('omgini-owner');q.delete('owner');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);}
+const tk=localStorage.getItem('omgini-owner');if(tk){const f0=window.fetch.bind(window);window.fetch=(u,o={})=>{if(typeof u==='string'&&u.startsWith('/api/')){o={...o,headers:{...(o.headers||{}),'x-omgini-owner':tk}};}return f0(u,o);};}}catch(e){}})();
 const $=s=>document.querySelector(s);
 const PH=$('#ph'),SC=$('#screen'),OV=$('#ov'),TO=$('#toast');
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));

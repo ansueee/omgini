@@ -52,8 +52,10 @@ export default {
       // 다른 사이트에서 이 서버를 쓰지 못하게
       const origin = req.headers.get('origin');
       if (origin && origin !== url.origin) return json({ error: 'forbidden' }, 403);
+      // AI는 주인만: OWNER_TOKEN 이 설정돼 있으면 같은 값을 가진 기기만 허용
+      const isOwner = !env.OWNER_TOKEN || req.headers.get('x-omgini-owner') === env.OWNER_TOKEN;
 
-      if (url.pathname === '/api/status' && url.searchParams.has('test')) {
+      if (url.pathname === '/api/status' && url.searchParams.has('test') && isOwner) {
         // 주소창에서 열어 보는 AI 점검: /api/status?test
         const out = {};
         try { const r = await openai(env, [{ role: 'user', content: 'Reply with just: ok' }]); out.ai = 'ok'; out.reply = r.slice(0, 40); out.via = env.GEMINI_KEY ? 'gemini' : 'openai'; }
@@ -61,7 +63,7 @@ export default {
         if (env.URIMAL_KEY) { try { const r = await fetch(`https://opendict.korean.go.kr/api/search?key=${env.URIMAL_KEY}&req_type=json&q=${encodeURIComponent('사랑')}`); const t = await r.text(); out.urimal = r.status + ' ' + t.slice(0, 160); } catch (e) { out.urimal = 'error ' + e.message; } }
         return json(out);
       }
-      if (url.pathname === '/api/status') return json({ deepl: !!env.DEEPL_KEY, ai: !!(env.GEMINI_KEY || env.OPENAI_KEY), kr: !!env.URIMAL_KEY, aiVia: env.GEMINI_KEY ? 'gemini' : (env.OPENAI_KEY ? 'openai' : null) });
+      if (url.pathname === '/api/status') return json({ deepl: !!env.DEEPL_KEY, ai: !!(env.GEMINI_KEY || env.OPENAI_KEY) && isOwner, owner: isOwner, kr: !!env.URIMAL_KEY, aiVia: env.GEMINI_KEY ? 'gemini' : (env.OPENAI_KEY ? 'openai' : null) });
 
       if (url.pathname === '/api/translate' && req.method === 'POST') {
         if (!env.DEEPL_KEY) return json({ error: 'no key' }, 503);
@@ -233,6 +235,7 @@ export default {
       }
 
       if (url.pathname === '/api/ai' && req.method === 'POST') {
+        if (!isOwner) return json({ error: 'owner only' }, 403);
         if (!(env.GEMINI_KEY || env.OPENAI_KEY)) return json({ error: 'no key' }, 503);
         const b = await req.json();
         const sentence = String(b.sentence || '').slice(0, 1200), phrase = String(b.phrase || '').slice(0, 200);
