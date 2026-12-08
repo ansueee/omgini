@@ -184,7 +184,7 @@ function seedMagi(){if(typeof MAGI==='undefined')return;const b=mkBook({title:'T
   b.scraps.push({id:nid('s'),from:i,to:t,ch:b.toks[i].ch,text:b.toks.slice(i,t+1).map(x=>x.w).join(' '),color:b.scol[b.scraps.length%b.scol.length]});});
  MAGI_NOTES.forEach(([ph,note])=>{const st=b.sents.find(x=>x.text.includes(ph));if(st)b.notes[st.sid]=note;});
  return b;}
-function saveNow(){try{DB.set('state2',{v:1,U,seeds:S.seeds||[],books:S.books.map(b=>{const{sents,toks,...rest}=b;return rest;}),cards:S.cards,cache:CACHE});}catch(e){}}
+let BKLOADED=false;function saveNow(){if(BKLOADED)return;try{DB.set('state2',{v:1,U,seeds:S.seeds||[],books:S.books.map(b=>{const{sents,toks,...rest}=b;return rest;}),cards:S.cards,cache:CACHE});}catch(e){}}
 async function loadState(){try{if(location.search.includes('reset')){await new Promise(r=>{const q=indexedDB.deleteDatabase('omgini');q.onsuccess=q.onerror=q.onblocked=()=>r();});DB.o=null;const keep=location.search.includes('sample');history.replaceState(null,'',location.pathname);if(!keep){S.books=[];S.cards=[];}return false;}
  const st=await DB.get('state2');if(st&&st.books){U=Math.max(U,st.U||0)+1;S.books=st.books;S.books.forEach(build);S.cards=st.cards||[];S.seeds=st.seeds||[];Object.assign(CACHE,st.cache||{});delete CACHE.krs;delete CACHE.krv;return true;}if(!location.search.includes('sample')){S.books=[];S.cards=[];}}catch(e){S.books=[];S.cards=[];}return false;}
 
@@ -509,7 +509,7 @@ function closeOv(silent){csClear();S.shStack=[];S.kr=null;S.kp=null;S.ov=null;S.
 const CV=['#F2A477','#A9BCAB','#1F5A7A','#F0A6D3','#9A6E86','#5B1B2C','#EDF09B','#B1A28F'],BG=['#ffffff','#fbf7ef','#f3efe6','#eef3ee','#eef1f7','#2a2826'];
 function renderOv(){kpMode();const r=S.route,b=r.b?book(r.b):null;let h='';
  if(S.ov==='wpop')h=vPop();else if(S.ov==='sheet')h=vSheet();
- else if(S.ov==='fab')h=`<div class="scrim wh" data-a=closeOv></div><div class=fabm><button class=bp data-a=src data-s=cam>카메라</button><button class=bp data-a=src data-s=photo>사진</button><button class=bp data-a=src data-s=man>직접 입력</button></div>`;
+ else if(S.ov==='bk')h=`<div class=scrim data-a=closeOv></div><div class=sheet><div class=hdl></div><div class=shh><div class=hw>내 서재 백업</div></div><div class=mut style="margin:4px 0 16px;line-height:1.6">책·번역·단어·메모·표지 사진까지 파일 하나로 저장해요.<br>홈 화면 앱이나 다른 기기에서 불러오면 그대로 옮겨져요.</div><button class=cta data-a=bkSave>백업 파일 저장</button><button class=cta data-a=bkLoad style="margin-top:10px;background:#f1eee9;color:#2a2826">백업 불러오기</button><div style=height:14px></div></div>`;else if(S.ov==='fab')h=`<div class="scrim wh" data-a=closeOv></div><div class=fabm><button class=bp data-a=src data-s=cam>카메라</button><button class=bp data-a=src data-s=photo>사진</button><button class=bp data-a=src data-s=man>직접 입력</button></div>`;
  else if(S.ov==='krbub'&&S.krs)h=`<div class=bub style="left:${S.bub.x}px;top:${S.bub.y}px"><button data-a=krDict>사전</button></div>`;else if(S.ov==='bubble')h=`<div class=bub style="left:${S.bub.x}px;top:${S.bub.y}px"><button data-a=scrap>스크랩</button><i></i><button data-a=selWord>단어</button><i></i><button data-a=selMemo>메모</button></div>${S.cs?`<div class=hdg data-h=a style="left:${S.hdA.x}px;top:${S.hdA.y}px"></div><div class=hdg data-h=z style="left:${S.hdZ.x}px;top:${S.hdZ.y}px"></div>`:''}`;
  else if(S.ov==='rmenu')h=`<div class="scrim clear" data-a=closeOv></div><div class=menu style="top:100px;right:14px"><button data-a=edit>원문 고치기</button><button data-a=scolMenu>스크랩 색</button></div>`;
  else if(S.ov==='scol')h=`<div class=scrim data-a=closeOvR></div><div class=sheet><div class=hdl></div><div class=dtitle>이 책의 스크랩 색</div><div class=sw style="justify-content:center;margin-top:16px">${b.scol.map((c,i)=>`<button class=swc style="background:${c};position:relative" data-a=scolDel data-i=${i} title="빼기"><span style="position:absolute;right:-4px;top:-6px;font-size:11px;background:#fff;border-radius:50%;width:14px;height:14px;line-height:14px;box-shadow:0 0 0 1px #e3dfda">×</span></button>`).join('')}<label class=swc style="position:relative;display:grid;place-items:center;border:1.5px dashed #cfcac4;box-shadow:none;cursor:pointer">+<input type=color id=scadd style="position:absolute;opacity:0;width:0;height:0"></label></div><button class=cta data-a=closeOvR>완료</button></div>`;
@@ -800,7 +800,18 @@ const A={
   saveSoon();if($('#ml')&&S.route.n==='read'){refreshMemo(book(S.route.b));toast('메모를 지웠어요');return;}
   const bd=$('.body'),st=bd&&bd.scrollTop;render();if($('.body'))$('.body').scrollTop=st;toast(k==='card'?'단어를 지웠어요':k==='scrap'?'스크랩을 지웠어요':'메모를 지웠어요');},
  goShelf:()=>{S.hist=[];S.route={n:'shelf'};reset();render();},
- me:t=>{t.classList.remove('nod');void t.offsetWidth;t.classList.add('nod');toast('내 캐릭터 꾸미기는 곧 열려요');},
+ me:t=>{t.classList.remove('nod');void t.offsetWidth;t.classList.add('nod');S.ov='bk';renderOv();},
+ bkSave:async()=>{saveNow();const d=new Date(),ymd=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+  const data={app:'omgini',kind:'backup',at:d.toISOString(),v:1,U,seeds:S.seeds||[],books:S.books.map(b=>{const{sents,toks,...rest}=b;return rest;}),cards:S.cards,cache:CACHE};
+  const name=`옮긴이_백업_${ymd}.json`,blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+  try{const f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});toast('백업 파일을 저장했어요');return;}}catch(e){if(e&&e.name==='AbortError')return;}
+  const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('백업 파일을 저장했어요');},
+ bkLoad:()=>{let i=$('#fbk');if(!i){i=document.createElement('input');i.type='file';i.id='fbk';i.accept='.json,application/json';i.hidden=true;document.body.appendChild(i);
+  i.addEventListener('change',()=>{const f=i.files[0];i.value='';if(!f)return;const r=new FileReader();r.onload=async()=>{let d;try{d=JSON.parse(r.result);}catch(e){toast('백업 파일을 읽지 못했어요');return;}
+   if(!d||d.app!=='omgini'||!Array.isArray(d.books)){toast('옮긴이 백업 파일이 아니에요');return;}
+   if(!confirm(`백업(${d.books.length}권)으로 지금 서재를 바꿀까요?\n지금 기기에 있는 내용은 백업 내용으로 바뀌어요.`))return;
+   try{await DB.set('state2',{v:1,U:d.U||0,seeds:d.seeds||[],books:d.books,cards:d.cards||[],cache:d.cache||{}});BKLOADED=true;location.reload();}catch(e){toast('불러오기 실패 · '+String(e.message||e).slice(0,40));}};r.readAsText(f);});}
+  i.click();},
  src:t=>{const b=book(S.route.b),last=b.chs[b.chs.length-1];CAP={lines:OCR,a:null,z:null,txt:'',n:last?last.n:1,sub:last?last.sub:'',img:null,b:b.id};const s=t.dataset.s;
   if(s==='man'||s==='cam'){S.scan=s==='cam';closeOv(true);go({n:'manual',b:b.id});return;}
   const f=$('#fimg');if(s==='cam')f.setAttribute('capture','environment');else f.removeAttribute('capture');closeOv();f.click();},
