@@ -207,27 +207,29 @@ export default {
       if (url.pathname === '/api/books') {
         const q = (url.searchParams.get('q') || '').trim().slice(0, 120);
         if (!q) return json({ items: [] });
-        let items = [], via = '', lastErr = '';
-        try {
-          const r = await fetch('https://www.googleapis.com/books/v1/volumes?maxResults=15&printType=books&q=' + encodeURIComponent(q) + (env.BOOKS_KEY ? '&key=' + env.BOOKS_KEY : ''));
-          if (r.ok) {
-            const j = await r.json();
-            items = (j.items || []).map(it => { const v = it.volumeInfo || {}; return { title: (v.title || '') + (v.subtitle ? ': ' + v.subtitle : ''), author: (v.authors || []).join(', '), pub: v.publisher || (v.publishedDate || '').slice(0, 4), img: ((v.imageLinks || {}).thumbnail || '').replace('http://', 'https://') }; });
-            via = 'google';
-          } else lastErr = 'google ' + r.status;
-        } catch (e) { lastErr = 'google ' + e.message; }
-        for (let tryN = 0; tryN < 2 && !items.length; tryN++) {
-          if (tryN) await new Promise(res => setTimeout(res, 600));
-          try {
-            const r = await fetch('https://openlibrary.org/search.json?limit=15&fields=title,subtitle,author_name,publisher,first_publish_year,cover_i&q=' + encodeURIComponent(q), { headers: { 'User-Agent': 'omgini (student project)' } });
-            if (r.ok) {
-              const j = await r.json();
-              items = (j.docs || []).map(d => ({ title: (d.title || '') + (d.subtitle ? ': ' + d.subtitle : ''), author: (d.author_name || []).slice(0, 2).join(', '), pub: (d.publisher || [])[0] || (d.first_publish_year ? String(d.first_publish_year) : ''), img: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '' }));
-              via = 'openlibrary';
-            } else lastErr += ' / openlibrary ' + r.status;
-          } catch (e) { lastErr += ' / openlibrary ' + e.message; }
-        }
-        return json({ items, via, err: items.length ? '' : (lastErr || '결과 없음') });
+        // 같은 검색은 하루 동안 Cloudflare 캐시에서 바로
+        const cache = caches.default, ck = new Request('https://cache.omgini/books?q=' + encodeURIComponent(q.toLowerCase()));
+        const hit = await cache.match(ck); if (hit) return hit;
+        const tfetch = (u, ms, opt = {}) => { const ac = new AbortController(); const t = setTimeout(() => ac.abort(), ms); return fetch(u, { ...opt, signal: ac.signal }).finally(() => clearTimeout(t)); };
+        const google = (async () => {
+          const r = await tfetch('https://www.googleapis.com/books/v1/volumes?maxResults=15&printType=books&q=' + encodeURIComponent(q) + (env.BOOKS_KEY ? '&key=' + env.BOOKS_KEY : ''), 4000);
+          if (!r.ok) throw new Error('google ' + r.status);
+          const j = await r.json();
+          return (j.items || []).map(it => { const v = it.volumeInfo || {}; return { title: (v.title || '') + (v.subtitle ? ': ' + v.subtitle : ''), author: (v.authors || []).join(', '), pub: v.publisher || (v.publishedDate || '').slice(0, 4), img: ((v.imageLinks || {}).thumbnail || '').replace('http://', 'https://') }; });
+        })();
+        const ol = (async () => {
+          const r = await tfetch('https://openlibrary.org/search.json?limit=12&fields=title,subtitle,author_name,publisher,first_publish_year,cover_i&q=' + encodeURIComponent(q), 6000, { headers: { 'User-Agent': 'omgini (student project)' } });
+          if (!r.ok) throw new Error('openlibrary ' + r.status);
+          const j = await r.json();
+          return (j.docs || []).map(d => ({ title: (d.title || '') + (d.subtitle ? ': ' + d.subtitle : ''), author: (d.author_name || []).slice(0, 2).join(', '), pub: (d.publisher || [])[0] || (d.first_publish_year ? String(d.first_publish_year) : ''), img: d.cover_i ? 'https://covers.openlibrary.org/b/id/' + d.cover_i + '-M.jpg' : '' }));
+        })();
+        // 둘 다 동시에: 구글이 되면 구글, 아니면 먼저 오는 Open Library
+        let items = [], via = '', errs = [];
+        try { items = await google; via = 'google'; } catch (e) { errs.push(String(e.message || e)); }
+        if (!items.length) { try { items = await ol; via = 'openlibrary'; } catch (e) { errs.push(String(e.message || e)); } }
+        const res = json({ items, via, err: items.length ? '' : (errs.join(' / ') || '결과 없음') });
+        if (items.length) { const c = new Response(res.clone().body, res); c.headers.set('Cache-Control', 'public, max-age=86400'); await cache.put(ck, c); }
+        return res;
       }
 
       if (url.pathname === '/api/ai' && req.method === 'POST') {
