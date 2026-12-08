@@ -193,7 +193,7 @@ function back(){S.route=S.hist.pop()||rootOf(S.tab);reset();render();}
 function tabs(){return`<div class=tabs>${[['yeom','엶'],['om','옮'],['am','앎']].map(([k,l])=>`<button class="${S.tab===k?'on':''}" data-a=tab data-t=${k}>${l}</button>`).join('')}</div>`;}
 let lastRoute=null,keep=null;
 function render(){const r=S.route;S.tab=tabOf(r);const b=r.b?book(r.b):null;
- keep=(r===lastRoute&&$('#rb'))?$('#rb').scrollTop:null;lastRoute=r;
+ keep=(r===lastRoute&&$('#rb'))?scrollAnchor($('#rb')):null;lastRoute=r;
  const V={shelf:vShelf,add:vAdd,book:()=>vBook(b,r.lang||'en'),cap:vCap,manual:vMan,read:()=>vRead(b),omShelf:vOmShelf,omWork:()=>vOm(b),kr:()=>vKr(b),amShelf:vAm,card:()=>vCard(S.cards.find(c=>c.id===r.c))};
  SC.innerHTML=V[r.n]();after(r,b);}
 
@@ -267,7 +267,7 @@ function memoRows(b){const ss=b.sents.filter(s=>b.notes[s.sid]!=null);return ss.
 function memoPane(b){return`<div class="mpane${S.medit?' ed':''}"><div class=mph><b>메모</b><span class=sub>두 번 톡 = 고치기 · 태그 = 그 자리로</span><span class=sp></span><button class=madd data-a=mAdd>+ 메모</button><button class=ib data-a=memo style="font-size:16px">✕</button></div><div class=mlist id=ml>${memoRows(b)}<div style=height:40%></div></div><button class="edfab mdone" data-a=mDone>완료</button></div>`;}
 
 // ---------- 엶: 읽기 ----------
-function vRead(b){return`${SB}${hdr(b,'yeom')}${S.edit?'':postsHTML(b)}<div class=rw><div class=rd id=rb>${S.edit?b.chs.map(ch=>`<div class=chm>${esc(chLabel(ch))} · 원문 고치기</div><textarea class="in ta ed" data-n=${ch.n}>${esc(ch.paras.join('\n'))}</textarea>`).join(''):enHTML(b)}<div style=height:120px></div></div>${S.edit?'':'<div class=sth id=sth></div>'}</div>${S.memo&&!S.edit?memoPane(b):''}${S.edit?'':barHTML(b,'yeom')}`;}
+function vRead(b){return`${SB}${hdr(b,'yeom')}${S.edit?'':postsHTML(b)}<div class=rw><div class="rd${b.toks.length>8000?' long':''}" id=rb>${S.edit?b.chs.map(ch=>`<div class=chm>${esc(chLabel(ch))} · 원문 고치기</div><textarea class="in ta ed" data-n=${ch.n}>${esc(ch.paras.join('\n'))}</textarea>`).join(''):enHTML(b)}<div style=height:120px></div></div>${S.edit?'':'<div class=sth id=sth></div>'}</div>${S.memo&&!S.edit?memoPane(b):''}${S.edit?'':barHTML(b,'yeom')}`;}
 
 // ---------- 옮: 옮기는 중 ----------
 function koHTML(b){let h='',placed=false;
@@ -286,13 +286,13 @@ function scrapSq(b,sid){const sc=b.scraps.find(x=>b.toks[x.from].sid===sid);retu
 function kbdHTML(){const r=a=>`<div class=krow>${a}</div>`,k=s=>s.split('').map(c=>`<div class=kk>${c}</div>`).join('');
  return`<div class=kbd><div class=kcap>키보드 미리보기 (아이폰 15 Pro 높이)</div>${r(k('ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ'))}${r(k('ㅁㄴㅇㄹㅎㅗㅓㅏㅣ'))}${r('<div class="kk f">⇧</div>'+k('ㅋㅌㅊㅍㅠㅜㅡ')+'<div class="kk f">⌫</div>')}${r('<div class="kk f">123</div><div class="kk f">☺</div><div class="kk sp2">스페이스</div><div class="kk rt">↵</div>')}</div>`;}
 function vOm(b){const ing=!!S.ed;
- return`${SB}${hdr(b,'om')}${postsHTML(b)}<div class="en${ing?' ing':''}" id=en>${enHTML(b,true)}<div style=height:70%></div></div><div class=ko id=ko>${koHTML(b)}<div style=height:50%></div></div>
+ return`${SB}${hdr(b,'om')}${postsHTML(b)}<div class="en${ing?' ing':''}${b.toks.length>8000?' long':''}" id=en>${enHTML(b,true)}<div style=height:70%></div></div><div class=ko id=ko>${koHTML(b)}<div style=height:50%></div></div>
  ${ing?`<button class="edsrch${COARSE?'':' k'}" data-a=kpOpen aria-label="사전 찾기"><svg width=18 height=18 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round><circle cx=11 cy=11 r=6.5 /><path d="m16 16 4.5 4.5"/></svg></button><button class="edfab${COARSE?'':' k'}" data-a=edDone>완료</button>${COARSE?'':kbdHTML()}`:barHTML(b,'om')}`;}
 
 // ---------- 한글 읽기 (내가 옮긴 책) ----------
 function vKr(b){let h='';b.chs.forEach(ch=>{if(!b.sents.some(s=>s.ch===ch.n&&kt(b,s.sid)))return;h+=`<div class=chm>${esc(chLabel(ch))}</div>`;let pi=-1,open=false;b.sents.filter(s=>s.ch===ch.n).forEach(s=>{if(s.pi!==pi||b.brk[s.sid]){if(open)h+='</p>';h+='<p class=pg>';open=true;pi=s.pi;}const t=kt(b,s.sid);h+=`<span class=s data-sid="${s.sid}">${t?scrapSq(b,s.sid)+esc(b.ko[s.sid]):'<span class=todo>…</span>'}</span> `;});if(open)h+='</p>';});
  const fg=isDark(b.my.bg)?'#eee':INK;
- return`<div style="position:absolute;inset:0;background:${b.my.bg};color:${fg};display:flex;flex-direction:column">${SB}${hdr(b,'ko')}${postsHTML(b)}<div class=rw><div class="rd kr" id=rb>${h}<div style=height:120px></div></div><div class=sth id=sth></div></div><div style="background:${b.my.bg}">${barHTML(b,'ko').replace('class=bar','class=bar style="background:transparent"')}</div></div>`;}
+ return`<div style="position:absolute;inset:0;background:${b.my.bg};color:${fg};display:flex;flex-direction:column">${SB}${hdr(b,'ko')}${postsHTML(b)}<div class=rw><div class="rd kr${b.toks.length>8000?' long':''}" id=rb>${h}<div style=height:120px></div></div><div class=sth id=sth></div></div><div style="background:${b.my.bg}">${barHTML(b,'ko').replace('class=bar','class=bar style="background:transparent"')}</div></div>`;}
 
 // ---------- 앎 ----------
 const AM={seg:'w',bk:'all'};
@@ -461,14 +461,21 @@ function mKbdOff(){const k=$('#mkbd');if(k)k.remove();const br=$('#screen .bar')
 function refreshMemo(b){const ml=$('#ml');if(!ml)return;const st=ml.scrollTop;ml.innerHTML=memoRows(b)+'<div style=height:40%></div>';ml.scrollTop=st;ml.querySelectorAll('.mt').forEach(autoH);const mp=$('.mpane');if(mp)mp.classList.toggle('ed',!!S.medit);}
 function mEdit(b,sid){S.medit=sid;refreshMemo(b);markAct(sid);const t=$(`#ml .mt[data-sid="${sid}"]`);if(!t)return;autoH(t);t.focus();const n=t.value.length;try{t.setSelectionRange(n,n);}catch(e){}const ml=$('#ml');if(t.parentElement.offsetTop<ml.scrollTop||t.parentElement.offsetTop>ml.scrollTop+ml.clientHeight-60)ml.scrollTop=t.parentElement.offsetTop-10;}
 function mEnd(b){const sid=S.medit;if(!sid)return;const t=$(`#ml .mt[data-sid="${sid}"]`);if(t){b.notes[sid]=t.value;t.blur();}if(!(b.notes[sid]||'').trim())delete b.notes[sid];S.medit=null;markAct(null);mKbdOff();refreshMemo(b);saveSoon();}
-function scrollToSid(box,sid,a){const el=box&&box.querySelector(`[data-sid="${sid}"]`);if(el)box.scrollTop=el.offsetTop-box.clientHeight*(a??0.25);}
+function scrollToSid(box,sid,a){const el=box&&box.querySelector(`[data-sid="${sid}"]`);if(!el)return;box.scrollTop=el.offsetTop-box.clientHeight*(a??0.25);
+ if(!box.classList.contains('long'))return;
+ // 긴 책: 화면 밖 문단 높이가 짐작값이라, 실제로 그려진 뒤 몇 번 다시 맞춤
+ const fix=()=>{const d=el.getBoundingClientRect().top-box.getBoundingClientRect().top-box.clientHeight*(a??0.25);if(Math.abs(d)>2)box.scrollTop+=d;};fix();let k=0;const st=()=>{fix();if(++k<5)requestAnimationFrame(st);};requestAnimationFrame(st);}
+// 다시 그릴 때 스크롤 숫자 대신 '화면 맨 위 문장'으로 자리 기억
+function scrollAnchor(box){const c=box.getElementsByClassName('s'),n=c.length;if(!n)return{top:box.scrollTop};const t=box.getBoundingClientRect().top;let lo=0,hi=n-1;while(lo<hi){const m=(lo+hi)>>1;if(c[m].getBoundingClientRect().bottom<=t)lo=m+1;else hi=m;}return{top:box.scrollTop,sid:c[lo].dataset.sid,d:c[lo].getBoundingClientRect().top-t};}
+function restoreAnchor(box,an){box.scrollTop=an.top;if(!an.sid||!box.classList.contains('long'))return;const el=box.querySelector(`.s[data-sid="${an.sid}"]`);if(!el)return;
+ const fix=()=>{const d=el.getBoundingClientRect().top-box.getBoundingClientRect().top-an.d;if(Math.abs(d)>1)box.scrollTop+=d;};fix();let k=0;const st=()=>{fix();if(++k<4)requestAnimationFrame(st);};requestAnimationFrame(st);}
 function ensureVis(box,el){if(!box||!el)return;if(el.offsetTop<box.scrollTop+8||el.offsetTop>box.scrollTop+box.clientHeight-40)box.scrollTop=el.offsetTop-box.clientHeight*0.3;}
 const FLN=['fl0','fl1','fl2','fl3','fl4','fl5'];
-function flashRange(box,f,t){const a=box&&box.querySelector(`.w[data-i="${f}"]`),z=box&&box.querySelector(`.w[data-i="${t}"]`);if(!a||!z||!(window.CSS&&CSS.highlights&&window.Highlight))return false;
+function flashRange(box,f,t){const a=box&&wEl(box,f),z=box&&wEl(box,t);if(!a||!z||!(window.CSS&&CSS.highlights&&window.Highlight))return false;
  const r=document.createRange();r.setStartBefore(a);r.setEndAfter(z);FLN.forEach(n=>CSS.highlights.delete(n));clearTimeout(S.flT);CSS.highlights.set('fl0',new Highlight(r));let k=0;
  const step=()=>{CSS.highlights.delete(FLN[k]);k++;if(k<FLN.length){CSS.highlights.set(FLN[k],new Highlight(r));S.flT=setTimeout(step,80);}};S.flT=setTimeout(step,900);return true;}
-function jump(b,id){const sc=b.scraps.find(x=>x.id===id),box=$('#rb')||$('#en');if(!sc||!box)return;const el=box.querySelector(`.w[data-i="${sc.from}"]`)||box.querySelector(`[data-sid="${b.toks[sc.from].sid}"]`);if(!el)return;if(!el.classList.contains('w')){box.scrollTop=el.offsetTop-box.clientHeight*0.3;el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');return;}box.scrollTop=el.offsetTop-box.clientHeight*0.3;
- if(flashRange(box,sc.from,sc.to))return;for(let i=sc.from;i<=sc.to;i++){const w=box.querySelector(`.w[data-i="${i}"]`);if(w){w.classList.remove('flash');void w.offsetWidth;w.classList.add('flash');}}}
+function jump(b,id){const sc=b.scraps.find(x=>x.id===id),box=$('#rb')||$('#en');if(!sc||!box)return;const el=wEl(box,sc.from)||box.querySelector(`[data-sid="${b.toks[sc.from].sid}"]`);if(!el)return;if(!el.classList.contains('w')){box.scrollTop=el.offsetTop-box.clientHeight*0.3;el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');return;}box.scrollTop=el.offsetTop-box.clientHeight*0.3;
+ if(flashRange(box,sc.from,sc.to))return;for(let i=sc.from;i<=sc.to;i++){const w=wEl(box,i);if(w){w.classList.remove('flash');void w.offsetWidth;w.classList.add('flash');}}}
 function swipe(el,fn){let s0;el.addEventListener('pointerdown',e=>{s0={x:e.clientX,y:e.clientY,t:Date.now()};});
  el.addEventListener('pointerup',e=>{if(!s0)return;const dx=e.clientX-s0.x,dy=e.clientY-s0.y,dt=Date.now()-s0.t;s0=null;const sel=getSelection();if(!S.cs&&Math.abs(dx)>70&&Math.abs(dy)<45&&dt<600&&(!sel.rangeCount||sel.isCollapsed)){S.swiped=true;setTimeout(()=>S.swiped=false,60);fn(dx);}});}
 function wOf(node,end,off){if(node.nodeType===1&&node.childNodes.length){const ch=node.childNodes[end?Math.max(0,off-1):Math.min(off,node.childNodes.length-1)];if(ch&&ch.nodeType===1){const w=ch.classList.contains('w')?ch:ch.querySelector('.w');if(w&&!end)return+w.dataset.i;if(ch.classList.contains('w'))return+ch.dataset.i;const ws=ch.querySelectorAll('.w');if(ws.length)return+ws[end?ws.length-1:0].dataset.i;}}let el=node.nodeType===3?node.parentElement:node;const w=el&&el.closest&&el.closest('.w');if(w){let i=+w.dataset.i;if(end&&off===0&&node.nodeType===3)i--;return i;}
@@ -476,10 +483,15 @@ function wOf(node,end,off){if(node.nodeType===1&&node.childNodes.length){const c
 
 // ===== 폰용 선택: 두 번 톡 → 단어 선택, 손잡이로 범위 조절 =====
 const TOUCH=matchMedia('(hover:none)').matches;let LT={t:0,i:-1};
+// 긴 책(단어 수만 개)에서도 빠르게: 단어는 순서대로 그려져 있어서 i번째를 바로 집음
+function wEl(box,i){if(!box)return null;const e=box.getElementsByClassName('w')[i];return e&&+e.dataset.i===+i?e:wEl(box,i);}
+function visWords(rb){const r=rb.getBoundingClientRect(),c=rb.getElementsByClassName('w'),n=c.length;if(!n)return[];
+ const first=y=>{let lo=0,hi=n-1;while(lo<hi){const m=(lo+hi)>>1;if(c[m].getBoundingClientRect().bottom<y)lo=m+1;else hi=m;}return lo;};
+ const a=first(r.top),z=first(r.bottom);const out=[];for(let i=Math.max(0,a-60);i<=Math.min(n-1,z+60);i++)out.push(c[i]);return out;}
 function csClear(){if(!S.cs)return;S.cs=null;if(window.CSS&&CSS.highlights)CSS.highlights.delete('cs');document.querySelectorAll('.w.cs').forEach(x=>x.classList.remove('cs'));}
 function csPaint(){document.querySelectorAll('.w.cs').forEach(x=>x.classList.remove('cs'));const rb=$('#rb');const HL=window.CSS&&CSS.highlights&&window.Highlight;if(HL)CSS.highlights.delete('cs');if(!rb||!S.cs)return;
- if(HL){const a=rb.querySelector(`.w[data-i="${S.cs.from}"]`),z=rb.querySelector(`.w[data-i="${S.cs.to}"]`);if(a&&z){const r=document.createRange();r.setStartBefore(a);r.setEndAfter(z);CSS.highlights.set('cs',new Highlight(r));return;}}for(let i=S.cs.from;i<=S.cs.to;i++){const w=rb.querySelector(`.w[data-i="${i}"]`);if(w)w.classList.add('cs');}}
-function csGeo(){const rb=$('#rb');if(!rb||!S.cs)return null;const a=rb.querySelector(`.w[data-i="${S.cs.from}"]`),z=rb.querySelector(`.w[data-i="${S.cs.to}"]`);if(!a||!z)return null;
+ if(HL){const a=wEl(rb,S.cs.from),z=wEl(rb,S.cs.to);if(a&&z){const r=document.createRange();r.setStartBefore(a);r.setEndAfter(z);CSS.highlights.set('cs',new Highlight(r));return;}}for(let i=S.cs.from;i<=S.cs.to;i++){const w=wEl(rb,i);if(w)w.classList.add('cs');}}
+function csGeo(){const rb=$('#rb');if(!rb||!S.cs)return null;const a=wEl(rb,S.cs.from),z=wEl(rb,S.cs.to);if(!a||!z)return null;
  const ra=a.getBoundingClientRect(),rz=z.getBoundingClientRect(),pr=PH.getBoundingClientRect();
  return{ra,rz,pr,rc:{left:Math.min(ra.left,rz.left),right:Math.max(ra.right,rz.right),top:ra.top,bottom:rz.bottom,width:Math.max(ra.right,rz.right)-Math.min(ra.left,rz.left)}};}
 function csPlace(){const g=csGeo();if(!g){csClear();if(S.ov==='bubble')closeOv();return;}const{ra,rz,pr,rc}=g;
@@ -488,7 +500,7 @@ function csPlace(){const g=csGeo();if(!g){csClear();if(S.ov==='bubble')closeOv()
 function csStart(i){S.cs={from:i,to:i};csPaint();csPlace();const clr=()=>{const g=getSelection();if(g&&g.rangeCount)g.removeAllRanges();};clr();setTimeout(clr,60);setTimeout(clr,250);}
 function csAt(x,y){const W=S.wr;if(!W||!W.length)return null;let bc=Infinity;for(const w of W)bc=Math.min(bc,Math.abs(w.c-y));const line=W.filter(w=>Math.abs(Math.abs(w.c-y)-bc)<3);let best=null,bd=Infinity;for(const w of line){const d=x<w.l?w.l-x:x>w.r?x-w.r:0;if(d<bd){bd=d;best=w;}}return best?best.i:null;}
 OV.addEventListener('pointerdown',e=>{const h=e.target.closest('.hdg');if(!h||!S.cs)return;e.preventDefault();h.setPointerCapture(e.pointerId);S.drag=h.dataset.h;OV.classList.add('dragging');S.prc=PH.getBoundingClientRect();
- const rb=$('#rb');S.wr=[...rb.querySelectorAll('.s .w')].map(w=>{const r=w.getBoundingClientRect();return{i:+w.dataset.i,l:r.left,r:r.right,c:(r.top+r.bottom)/2,t:r.top,b:r.bottom};}).filter(x=>x.b>0&&x.t<innerHeight);});
+ const rb=$('#rb');S.wr=visWords(rb).map(w=>{const r=w.getBoundingClientRect();return{i:+w.dataset.i,l:r.left,r:r.right,c:(r.top+r.bottom)/2,t:r.top,b:r.bottom};}).filter(x=>x.b>0&&x.t<innerHeight);});
 let csRAF=0,csPt=null;
 OV.addEventListener('pointermove',e=>{if(!S.drag||!S.cs)return;csPt=[e.clientX,e.clientY];if(csRAF)return;csRAF=requestAnimationFrame(()=>{csRAF=0;if(csPt&&S.drag)csMove(csPt[0],csPt[1]);});});
 function csMove(x,y){const i=csAt(x,y-20);if(i==null)return;if(S.drag==='a'?i===S.cs.from:i===S.cs.to)return;
@@ -611,7 +623,7 @@ function refreshOm(b){const ko=$('#ko'),en=$('#en'),st=ko.scrollTop;ko.innerHTML
 
 function after(r,b){
  if((r.n==='read'&&!S.edit)||r.n==='kr'){const rb=$('#rb');
-  if(keep!=null)rb.scrollTop=keep;else if(r.sc){jump(b,r.sc);delete r.sc;}else{const sid=r.sid||b.pos;if(sid)scrollToSid(rb,sid,r.fl?0.3:0.1);delete r.sid;if(r.fl){const[f,t]=r.fl;delete r.fl;setTimeout(()=>flashRange(rb,f,t),60);}}
+  if(keep!=null)restoreAnchor(rb,keep);else if(r.sc){jump(b,r.sc);delete r.sc;}else{const sid=r.sid||b.pos;if(sid)scrollToSid(rb,sid,r.fl?0.3:0.1);delete r.sid;if(r.fl){const[f,t]=r.fl;delete r.fl;setTimeout(()=>flashRange(rb,f,t),60);}}
   trackPos(b);let csR;rb.addEventListener('scroll',()=>{trackPos(b);if(S.cs&&!csR)csR=requestAnimationFrame(()=>{csR=0;if(S.cs)csPlace();});});bindThumb(rb);
   if(r.n==='read'){bindMemo(b);
    rb.addEventListener('click',e=>{const w=e.target.closest('.w'),now=Date.now();
@@ -715,7 +727,7 @@ const A={
  toSheet:()=>{S.shH=null;S.ov='sheet';renderOv();},
  toCard:t=>{const id=t.dataset.c;closeOv(true);go({n:'card',c:id});},
  closeOv:()=>closeOv(),closeOvR:()=>{closeOv(true);render();},
- save:()=>{if(S.lp){S.lp=false;return;}saveCard(S.sheet,false);renderOv();if(['read','omWork'].includes(S.route.n)){const ov=S.ov,sh=S.sheet,ps=S.popStyle;keep=null;const box=$('#rb'),st=box&&box.scrollTop;render();if(box)$('#rb').scrollTop=st;S.ov=ov;S.sheet=sh;S.popStyle=ps;renderOv();}},
+ save:()=>{if(S.lp){S.lp=false;return;}saveCard(S.sheet,false);renderOv();if(['read','omWork'].includes(S.route.n)){const ov=S.ov,sh=S.sheet,ps=S.popStyle;render();S.ov=ov;S.sheet=sh;S.popStyle=ps;renderOv();}},
  ai:async()=>{const sh=S.sheet,b=book(sh.bId),s=sentOf(b,sh.sid);sh.ai=true;sh.aiText=null;renderOv();
   const r=await aiCall('interpret',{sentence:s.text,phrase:sh.raw,title:b.title});if(r){const c=savedCard(sh);if(c){c.ai=c.ai||{};c.ai[sh.sid]=r;}}sh.aiText=r||(AI[s.text]?AI[s.text]+' (샘플)':API.ai?'(AI가 답을 못 했어 · 잠시 뒤 다시 눌러 줘)\n'+API.err:'(AI 키 연결 전 · 연결하면 여기 해석이 나와)');if(S.sheet===sh)refreshSoft();},
  alt:async()=>{const sh=S.sheet,b=book(sh.bId),k=sh.entry?sh.lem:sh.key;if(!sh.alts){sh.altLoading=true;renderOv();await ensureAlts(k,sh.raw,sentOf(b,sh.sid).text);sh.altLoading=false;if(!ALT[k]&&!CACHE.alt[k]&&API.ai){renderOv();toast('AI가 답을 못 했어 · '+(API.err||'').slice(0,60));return;}}S.sheet.alts=3;renderOv();},

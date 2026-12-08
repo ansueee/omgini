@@ -277,3 +277,5 @@ input,textarea{font:inherit;color:inherit}
 .madd{font-size:13px;font-weight:700;padding:4px 6px}.mpane.ed .madd{display:none}
 .mpane .mdone{display:none}.mpane.ed .mdone{display:block}
 @keyframes mpin{from{flex-basis:0;opacity:.4}}.mpane{animation:mpin .24s cubic-bezier(.2,.85,.25,1)}
+/* 긴 책: 화면 밖 문단은 그리지 않기 (앨리스처럼 단어 수만 개일 때 버벅임 방지) */
+.rd.long .pg,.en.long .pg{content-visibility:auto;contain-intrinsic-size:auto 160px}
