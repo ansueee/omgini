@@ -327,15 +327,16 @@ button:active{transform:scale(.97)}
 /* 시트(서랍): 아래에서 올라오기, iOS 서랍 곡선 */
 @keyframes sheetIn{from{transform:translateY(100%)}}
 @keyframes fadeIn{from{opacity:0}}
-.sheet.in,.wpop.in,.kpan.in{animation:sheetIn 420ms var(--ease-drawer)}
-.scrim.in{animation:fadeIn 300ms ease}
-.dlg.in{animation:popIn 200ms var(--ease-out);transform-origin:center}
+.sheet.ovin,.wpop.ovin,.kpan.ovin{animation:sheetIn 420ms var(--ease-drawer)}
+.scrim.ovin{animation:fadeIn 300ms ease}
+@keyframes dlgIn{from{opacity:0;transform:translateY(-50%) scale(.95)}}
+.dlg.ovin{animation:dlgIn 200ms var(--ease-out);transform-origin:center}
 /* 말풍선·메뉴: 누른 자리에서 커지기, 0.95부터 */
 @keyframes bubIn{from{opacity:0;transform:translateX(-50%) scale(.95)}}
-.bub.in{transform-origin:50% 100%;animation:bubIn 150ms var(--ease-out)}
+.bub.ovin{transform-origin:50% 100%;animation:bubIn 150ms var(--ease-out)}
 @keyframes popIn{from{opacity:0;transform:scale(.95)}}
-.menu.in{transform-origin:top right;animation:popIn 160ms var(--ease-out)}
-.fabm.in .bp{transform-origin:bottom right;animation:popIn 200ms var(--ease-out) both}.fabm.in .bp:nth-child(2){animation-delay:30ms}.fabm.in .bp:nth-child(3){animation-delay:60ms}
+.menu.ovin{transform-origin:top right;animation:popIn 160ms var(--ease-out)}
+.fabm.ovin .bp{transform-origin:bottom right;animation:popIn 200ms var(--ease-out) both}.fabm.ovin .bp:nth-child(2){animation-delay:30ms}.fabm.ovin .bp:nth-child(3){animation-delay:60ms}
 /* 토스트: 아래에서 살짝 올라오며 (Sonner처럼 ease 400ms · 끊겨도 자연스러운 transition) */
 #toast{transform:translate(-50%,10px);transition:opacity 400ms ease,transform 400ms ease}
 #toast.on{transform:translate(-50%,0)}
@@ -377,7 +378,6 @@ button:active{transform:scale(.97)}
 .in{border:1px solid var(--line);border-radius:14px}
 .in:focus{border-color:var(--pt);box-shadow:0 0 0 3px rgba(79,122,96,.14)}
 .ai{border:1px solid var(--line);border-radius:14px;background:#FBFAF8}
-.bub{border-radius:12px}.bub button{padding:11px 18px}
 
 /* ===== 서재 하나 + 오른쪽 위 노트 (탭바 없음) ===== */
 .shd{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:6px 16px 10px;flex:none}
@@ -397,3 +397,36 @@ button:active{transform:scale(.97)}
 .bl{font-size:11px;color:#9a958f;max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bri.on .bth{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--pt)}
 .bri.on .bl{color:#2a2826;font-weight:700}
+
+/* ===== 내 얼굴: 캐릭터만 (상자·그림자 없이) ===== */
+.meface{border-radius:0;overflow:visible;box-shadow:none;background:none}
+.byme{display:inline-block;margin-right:.4em}
+.byme svg{width:1.5em;height:1.5em;vertical-align:-.42em}
+
+/* ===== 책 안 페이지 목록 ===== */
+.chlist{margin-top:22px;border-top:1px solid #f0ede9}
+
+/* ===== 읽기: 한 페이지(#)씩 · 맨 아래 다음 페이지 ===== */
+.nextch{display:flex;align-items:center;justify-content:space-between;width:100%;margin:36px 0 0;padding:16px 18px;border-radius:14px;background:var(--chip);font-size:13px;color:#6f6a64}
+.nextch b{font-size:14px;color:#2a2826;font-weight:700}
+.nextch b::after{content:'›';margin-left:8px;color:var(--pt);font-weight:400}
+.ko .nextch{margin-top:28px}
+
+/* ===== 지우기 ×: 한 번 누르면 '삭제', 한 번 더 누르면 지움 ===== */
+.xdel{flex:none;min-width:28px;height:28px;padding:0 6px;border-radius:8px;font-size:17px;line-height:1;color:#b5b0aa}
+.xdel.arm{background:#b5524b;color:#fff;font-size:12px;font-weight:700}
+.wr,.use{position:relative;padding-right:34px}
+.wr>.xdel,.use>.xdel{position:absolute;top:10px;right:0}
+.scr{align-items:flex-start}.scr>div{flex:1;min-width:0}
+
+/* ===== 노트 책 레일: 많아지면 가로로 넘기기 ===== */
+.brail{touch-action:pan-x;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+
+/* ===== 읽기 화면 메모 칸 ===== */
+.mrow{padding:14px 0}
+.mhd{display:flex;align-items:center;gap:8px}
+.mrow .mtag{flex:none;font-family:inherit;font-size:12px;font-weight:700;color:#2a2826;text-decoration:none;padding:3px 8px;border-radius:7px;background:var(--chip)}
+.mrow.act .mtag{background:var(--pt);color:#fff}
+.mq{flex:1;min-width:0;text-align:left;font-family:'Source Serif 4',Georgia,serif;font-style:italic;font-size:13px;color:#a39e98;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0}
+.mv{margin-top:8px}
+.mrow .mt{margin-top:8px}
