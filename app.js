@@ -127,7 +127,7 @@ const sentOf=(b,sid)=>b.sents.find(s=>s.sid===sid);
 function curCh(b){const s=b.pos&&sentOf(b,b.pos);return s?s.ch:(b.chs[0]||{}).n;}
 function isDark(h){const n=parseInt(h.slice(1),16);return((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000<140;}
 function coverHTML(b){if(b.cover.img)return`<div class=cv style="background-image:url(${b.cover.img})"></div>`;return`<div class="cv gen" style="background:${b.cover.color};color:${isDark(b.cover.color)?'#fff':INK}"><span>${esc(b.title)}</span></div>`;}
-function myCover(b){if(!b.my.custom)return`<div class="cv my line"><span class=mt>${esc(b.my.title||b.title)}</span><span class=mo>옮긴이 ${esc(b.my.tr)}</span></div>`;if(b.my.img)return`<div class=cv style="background-image:url(${b.my.img})"></div>`;return`<div class="cv my" style="background:${b.my.color};color:${isDark(b.my.color)?'#fff':INK}"><span class=mt>${esc(b.my.title||'제목 없음')}</span><span class=mo>옮긴이 ${esc(b.my.tr)}</span></div>`;}
+function myCover(b){if(!b.my.custom)return`<div class="cv my line"><span class=mt>${esc(b.my.title||b.title)}</span></div>`;if(b.my.img)return`<div class=cv style="background-image:url(${b.my.img})"></div>`;return`<div class="cv my" style="background:${b.my.color};color:${isDark(b.my.color)?'#fff':INK}"><span class=mt>${esc(b.my.title||'제목 없음')}</span><span class=mo>옮긴이 ${esc(b.my.tr)}</span></div>`;}
 function toast(m){TO.textContent=m;TO.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>TO.classList.remove('on'),1700);}
 function useAt(b,i){for(const c of S.cards){if(c.bookId!==b.id)continue;for(let k=0;k<c.uses.length;k++){const u=c.uses[k];if(!u.via&&i>=u.from&&i<=u.to)return{c,k};}}return null;}
 const cardsIn=(b,sid)=>S.cards.filter(c=>c.bookId===b.id&&c.uses.some(u=>u.sid===sid));
@@ -230,7 +230,7 @@ function vBook(b,lang){const ko=lang==='ko',N=b.sents.length,d=doneCount(b),has=
   return`<div class=chrow data-a=chOpen data-n=${ch.n}><div class=chn>${esc(chLabel(ch))}</div>${prev}</div>`;}).join('');
  return`${SB}<div class=hd2><button class=ib data-a=back>‹</button><span class=sp></span><div class=lt><button class="${ko?'':'on'}" data-a=lang data-l=en>EN</button><button class="${ko?'on':''}" data-a=lang data-l=ko>한</button></div><button class=ib data-a=info>⋯</button></div>
  <div class=body><div class=flip><div class="fi${ko?' k':''}" id=fi><div class=face>${coverHTML(b)}</div><div class="face b">${myCover(b)}</div></div></div>
- <div class=btit>${esc(ko?(b.my.title||b.title):b.title)}</div><div class=bsub>${ko?`옮긴이 ${esc(b.my.tr)} · 원서 ${esc(b.title)}`:`${esc(b.author)}${b.pub?' · '+esc(b.pub):''}`}</div>
+ <div class=btit>${esc(ko?(b.my.title||b.title):b.title)}</div><div class=bsub>${ko?`원서 ${esc(b.title)}`:`${esc(b.author)}${b.pub?' · '+esc(b.pub):''}`}</div>
  ${!has?`<div class=empty>${ko?'엶(EN)에서 챕터를 먼저 등록해 줘.':'아직 등록한 챕터가 없어.<br>+ 를 눌러 첫 페이지를 찍어 봐.'}</div>`:ko?(d?`<button class=cta data-a=readKo>이어 읽기 · #${curCh(b)}</button>`:`<button class=cta data-a=goOm>옮기기 시작</button>`):`<button class=cta data-a=read>${b.pos?`이어 읽기 · #${curCh(b)}`:'읽기 시작'}</button>`}
  ${has?`<div class=fl>챕터</div>${rows}`:''}<div style=height:80px></div>
  </div>${ko?'':'<button class=fab data-a=fab>+</button>'}${tabs()}`;}
