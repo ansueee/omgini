@@ -802,7 +802,7 @@ const A={
   saveSoon();if($('#ml')&&S.route.n==='read'){refreshMemo(book(S.route.b));toast('메모를 지웠어요');return;}
   const bd=$('.body'),st=bd&&bd.scrollTop;render();if($('.body'))$('.body').scrollTop=st;toast(k==='card'?'단어를 지웠어요':k==='scrap'?'스크랩을 지웠어요':'메모를 지웠어요');},
  goShelf:()=>{S.hist=[];S.route={n:'shelf'};reset();render();},
- me:t=>{t.classList.remove('nod');void t.offsetWidth;t.classList.add('nod');S.ov='bk';renderOv();},
+ me:t=>{t.classList.remove('nod');void t.offsetWidth;t.classList.add('nod');if(Date.now()-ME_LP<800)return;toast('내 캐릭터 꾸미기는 곧 열려요');},
  bkSave:async()=>{saveNow();const d=new Date(),ymd=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
   const data={app:'omgini',kind:'backup',at:d.toISOString(),v:1,U,seeds:S.seeds||[],books:S.books.map(b=>{const{sents,toks,...rest}=b;return rest;}),cards:S.cards,cache:CACHE};
   const name=`옮긴이_백업_${ymd}.json`,blob=new Blob([JSON.stringify(data)],{type:'application/json'});
@@ -954,8 +954,18 @@ $('#fcov').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;
 ['click','input','change','keyup'].forEach(ev=>PH.addEventListener(ev,saveSoon));document.addEventListener('touchstart',()=>{},{passive:true});addEventListener('pagehide',saveNow);
 
 // ===== 폰: 키보드가 올라오면 앱 전체를 보이는 영역에 맞춰 줄이기 (밀려 올라가지 않게) =====
+// 나(캐릭터) 버튼: 꾹 누르면 백업
+let ME_LP=0,meT=0;PH.addEventListener('pointerdown',e=>{const m=e.target.closest('[data-a=me]');if(!m)return;clearTimeout(meT);meT=setTimeout(()=>{ME_LP=Date.now();if(navigator.vibrate)navigator.vibrate(15);S.ov='bk';renderOv();},550);});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>PH.addEventListener(ev,()=>clearTimeout(meT)));
+PH.addEventListener('contextmenu',e=>{if(e.target.closest('[data-a=me]'))e.preventDefault();});
+// 입력칸을 누르면: 키보드가 올라온 뒤에도 그 칸이 키보드 위 화면에 보이게
+function revealField(){const el=document.activeElement;if(!el||!PH.contains(el)||!/^(INPUT|TEXTAREA)$/.test(el.tagName)||el.id==='kpq')return;
+ let p=el.parentElement;while(p&&p!==PH){const o=getComputedStyle(p).overflowY;if((o==='auto'||o==='scroll')&&p.scrollHeight>p.clientHeight)break;p=p.parentElement;}if(!p||p===PH)return;
+ const r=el.getBoundingClientRect(),c=p.getBoundingClientRect(),top=c.top+16,bot=c.bottom-24;
+ if(r.bottom>bot)p.scrollTop+=r.bottom-bot+Math.min(80,(bot-top)/4);else if(r.top<top)p.scrollTop-=top-r.top;}
+PH.addEventListener('focusin',e=>{if(/^(INPUT|TEXTAREA)$/.test(e.target.tagName)){[80,320,600].forEach(t=>setTimeout(revealField,t));}});
 if(window.visualViewport){const vv=visualViewport;const fit=()=>{if(innerWidth>430){PH.style.height='';PH.style.transform='';return;}
- PH.style.height=vv.height+'px';PH.style.transform=vv.offsetTop?`translateY(${vv.offsetTop}px)`:'';if(document.scrollingElement)document.scrollingElement.scrollTop=0;};
+ PH.style.height=vv.height+'px';PH.style.transform=vv.offsetTop?`translateY(${vv.offsetTop}px)`:'';if(document.scrollingElement)document.scrollingElement.scrollTop=0;revealField();};
  vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));fit();}
 if(location.search.includes('dbg'))window.DBG={S,go,book,dictFetch,CACHE,A,openPop,renderOv,render,setCap:o=>{CAP=o;}};
 loadState().then(async()=>{S.seeds=S.seeds||[];if(!S.seeds.includes('lib1')&&!location.search.includes('sample')){seedLibAll();S.seeds.push('lib1','lib2','magi');saveSoon();}if(!S.seeds.includes('lib2')&&typeof LIB!=='undefined'){const g=S.books.find(b=>b.title==='The Great Gatsby');const at=g?g.added:U++;if(g){S.books=S.books.filter(b=>b!==g);S.cards=S.cards.filter(c=>c.bookId!==g.id);}if(!S.books.some(b=>b.title==='Jane Eyre')){const o=LIB.find(o=>o.title==='Jane Eyre');if(o){const nb=seedLib(o);nb.added=at;}}S.seeds.push('lib2');saveSoon();}if(!S.seeds.includes('p2')){S.books.forEach(b=>{if((b.cover.color||'').toUpperCase()==='#EE5A24')b.cover.color='#9A6E86';if(b.my&&(b.my.color||'').toUpperCase()==='#EE5A24')b.my.color='#9A6E86';if(b.scol&&(b.scol.join()===P1PCOL.join()||b.scol.join()===OLDPCOL.join()))b.scol=[...PCOL];});S.seeds.push('p2');saveSoon();}if(!S.seeds.includes('p1')){S.books.forEach(b=>{const k=(b.cover.color||'').toLowerCase();if(P1MAP[k])b.cover.color=P1MAP[k];const m=(b.my&&b.my.color||'').toLowerCase();if(P1MAP[m])b.my.color=P1MAP[m];if(b.scol&&b.scol.join()===OLDPCOL.join())b.scol=[...PCOL];});S.seeds.push('p1');saveSoon();}if(!S.seeds.includes('bgw')){S.books.forEach(b=>{if(b.my&&b.my.bg==='#fbf7ef')b.my.bg='#ffffff';});S.seeds.push('bgw');saveSoon();}render();let ch=false;for(const b of S.books)for(const c of [b.cover,b.my]){if(c&&c.img&&c.img.startsWith('data:')&&c.img.length>250000){c.img=await shrinkImg(c.img,640,false);ch=true;}}if(ch){saveSoon();render();}});
