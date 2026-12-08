@@ -448,3 +448,14 @@ button:active{transform:scale(.97)}
 .bm{border-radius:5px 5px 0 0}
 .mv,.mrow .mt{font-family:inherit;font-size:15px;line-height:1.6;letter-spacing:0;color:#2a2826;margin:8px 0 0;padding:0;white-space:pre-wrap;word-break:keep-all;min-height:1.6em}
 .mrow .mt{display:block;width:100%;border:0;background:transparent;-webkit-appearance:none;appearance:none;border-radius:0}
+/* ===== 한글 줄바꿈·줄 간격 (두 번째 줄 윗부분 잘림 방지) ===== */
+.cv.my .mt{display:block;width:auto;overflow:visible;margin:0;padding:2px 8px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;font-size:12px}
+.bt{line-height:1.45;word-break:keep-all;overflow-wrap:anywhere;padding-top:1px}
+.btit,.bsub{line-height:1.45;word-break:keep-all}
+.kr .pg{word-break:keep-all;line-height:1.85}
+.pnav{display:flex;align-items:stretch;margin:36px 0 0;border-radius:14px;background:var(--chip);overflow:hidden}
+.ko .pnav{margin-top:28px}
+.pnav .nextch{margin:0;border-radius:0;background:transparent;flex:1;min-width:0}
+.pvch{flex:none;display:flex;align-items:center;gap:6px;padding:0 14px 0 16px;font-size:13px;color:#6f6a64;border-right:1px solid var(--line)}
+.pvch i{font-style:normal;color:var(--pt);font-size:15px}.pvch b{font-size:13px;color:#8a8580;font-weight:600}
+.pnav.only .pvch{flex:1;border:0;padding:16px 18px}.pnav.only .pvch b{margin-left:auto;color:#2a2826;font-size:14px}

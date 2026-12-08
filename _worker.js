@@ -241,6 +241,18 @@ export default {
             ]);
             return json({ result: out.trim() });
           }
+          if (b.task === 'ocr') {
+            // 사진 속 책 본문 읽기 (Gemini 비전)
+            const img = String(b.image || '');
+            if (!img.startsWith('data:image/') || img.length > 6e6) return json({ error: 'bad image' }, 400);
+            const out = await openai(env, [
+              { role: 'user', content: [
+                { type: 'text', text: '사진은 영어 책의 한 페이지야. 본문 글자만 사진에 보이는 그대로 옮겨 적어. 문단 하나를 한 줄로 쓰고, 문단 사이는 줄바꿈 하나로 나눠. 줄 끝 하이픈으로 끊긴 단어는 이어 붙여. 쪽 번호, 머리글, 책 제목 줄은 빼. 번역하거나 고치거나 설명을 덧붙이지 마. 글자가 없으면 빈 문자열만 답해.' },
+                { type: 'image_url', image_url: { url: img } },
+              ] },
+            ]);
+            return json({ result: String(out || '').replace(/^```[a-z]*\n?|```$/g, '').trim() });
+          }
           if (b.task === 'alts') {
             const out = await openai(env, [
               { role: 'system', content: RULES },
