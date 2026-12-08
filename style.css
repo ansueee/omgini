@@ -466,3 +466,5 @@ button:active{transform:scale(.97)}
 .crop .dbtn{width:100%}.crop .dok{background:var(--pt);color:#fff}
 .kk{cursor:pointer;user-select:none;-webkit-user-select:none}.kk.kp{background:#e6e3de}.kk.f.on{background:#fff;color:#2a2826}
 @media(min-width:431px){body{padding:12px 0;min-height:0}}
+/* 노트 책 레일: 첫 표지(전체)가 다른 박스들과 같은 왼쪽 선(20px)에 */
+.brail{padding-left:13px;scroll-padding-left:13px}
