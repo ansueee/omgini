@@ -615,7 +615,7 @@ function after(r,b){
   trackPos(b);let csR;rb.addEventListener('scroll',()=>{trackPos(b);if(S.cs&&!csR)csR=requestAnimationFrame(()=>{csR=0;if(S.cs)csPlace();});});bindThumb(rb);
   if(r.n==='read'){bindMemo(b);
    rb.addEventListener('click',e=>{const w=e.target.closest('.w'),now=Date.now();
-    if(TOUCH&&!S.memo&&w&&!w.classList.contains('ul')){const i=+w.dataset.i;if(now-LT.t<380&&LT.i===i){LT={t:0,i:-1};csStart(i);return;}LT={t:now,i};}
+    if(TOUCH&&w&&!w.classList.contains('ul')){const i=+w.dataset.i;if(now-LT.t<380&&LT.i===i){LT={t:0,i:-1};csStart(i);return;}LT={t:now,i};}
     if(S.ov==='bubble'){const sel=getSelection();if(S.cs||!sel.rangeCount||sel.isCollapsed)closeOv();return;}
 });
    swipe(rb,dx=>{if(dx<0)toMode(b,'om');});}
