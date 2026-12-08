@@ -474,3 +474,7 @@ button:active{transform:scale(.97)}
 .kpo .kpan,.kpo .kpan.k{bottom:0;height:50%;max-height:50%}
 
 [data-a=me]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+
+/* 키보드가 올라오면: 포스트잇 줄 숨기고 원문·번역 칸을 넓게 */
+.kbup .posts{display:none}
+.kbup .en.ing{flex-basis:38%}

@@ -565,7 +565,7 @@ function scrollToSid(box,sid,a){const el=box&&box.querySelector(`[data-sid="${si
 function scrollAnchor(box){const c=box.getElementsByClassName('s'),n=c.length;if(!n)return{top:box.scrollTop};const t=box.getBoundingClientRect().top;let lo=0,hi=n-1;while(lo<hi){const m=(lo+hi)>>1;if(c[m].getBoundingClientRect().bottom<=t)lo=m+1;else hi=m;}return{top:box.scrollTop,sid:c[lo].dataset.sid,d:c[lo].getBoundingClientRect().top-t};}
 function restoreAnchor(box,an){box.scrollTop=an.top;if(!an.sid||!box.classList.contains('long'))return;const el=box.querySelector(`.s[data-sid="${an.sid}"]`);if(!el)return;
  const fix=()=>{const d=el.getBoundingClientRect().top-box.getBoundingClientRect().top-an.d;if(Math.abs(d)>1)box.scrollTop+=d;};fix();let k=0;const st=()=>{fix();if(++k<4)requestAnimationFrame(st);};requestAnimationFrame(st);}
-function ensureVis(box,el){if(!box||!el)return;if(el.offsetTop<box.scrollTop+8||el.offsetTop>box.scrollTop+box.clientHeight-40)box.scrollTop=el.offsetTop-box.clientHeight*0.3;}
+function ensureVis(box,el){if(!box||!el)return;const bot=el.offsetTop+el.offsetHeight;if(el.offsetTop<box.scrollTop+8||bot>box.scrollTop+box.clientHeight-80)box.scrollTop=el.offsetTop-box.clientHeight*0.3;}
 const FLN=['fl0','fl1','fl2','fl3','fl4','fl5'];
 function flashRange(box,f,t){const a=box&&wEl(box,f),z=box&&wEl(box,t);if(!a||!z||!(window.CSS&&CSS.highlights&&window.Highlight))return false;
  const r=document.createRange();r.setStartBefore(a);r.setEndAfter(z);FLN.forEach(n=>CSS.highlights.delete(n));clearTimeout(S.flT);CSS.highlights.set('fl0',new Highlight(r));let k=0;
@@ -959,13 +959,15 @@ let ME_LP=0,meT=0;PH.addEventListener('pointerdown',e=>{const m=e.target.closest
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>PH.addEventListener(ev,()=>clearTimeout(meT)));
 PH.addEventListener('contextmenu',e=>{if(e.target.closest('[data-a=me]'))e.preventDefault();});
 // 입력칸을 누르면: 키보드가 올라온 뒤에도 그 칸이 키보드 위 화면에 보이게
-function revealField(){const el=document.activeElement;if(!el||!PH.contains(el)||!/^(INPUT|TEXTAREA)$/.test(el.tagName)||el.id==='kpq')return;
- let p=el.parentElement;while(p&&p!==PH){const o=getComputedStyle(p).overflowY;if((o==='auto'||o==='scroll')&&p.scrollHeight>p.clientHeight)break;p=p.parentElement;}if(!p||p===PH)return;
- const r=el.getBoundingClientRect(),c=p.getBoundingClientRect(),top=c.top+16,bot=c.bottom-24;
+function revealField(){let el=document.activeElement;if(!el||!PH.contains(el)||!(/^(INPUT|TEXTAREA)$/.test(el.tagName)||el.isContentEditable)||el.id==='kpq'||el.type==='file')return;
+ if(el.id==='edx'){const en=$('#en');if(en){const s=en.querySelector('.s.act');if(s){const t=s.offsetTop,bt=t+s.offsetHeight;if(t<en.scrollTop+6||bt>en.scrollTop+en.clientHeight-6)en.scrollTop=Math.max(0,t-8);}}el=el.closest('.ks')||el;}
+ // 떠 있는 버튼(완료·사전 등)에 가리지 않게 아래쪽 여유
+ const fl=[...PH.querySelectorAll('.edfab,.edsrch,.mfab')].filter(x=>x.offsetParent);let p=el.parentElement;while(p&&p!==PH){const o=getComputedStyle(p).overflowY;if((o==='auto'||o==='scroll')&&p.scrollHeight>p.clientHeight)break;p=p.parentElement;}if(!p||p===PH)return;
+ const r=el.getBoundingClientRect(),c=p.getBoundingClientRect(),top=c.top+16,bot=c.bottom-(fl.length?76:24);
  if(r.bottom>bot)p.scrollTop+=r.bottom-bot+Math.min(80,(bot-top)/4);else if(r.top<top)p.scrollTop-=top-r.top;}
-PH.addEventListener('focusin',e=>{if(/^(INPUT|TEXTAREA)$/.test(e.target.tagName)){[80,320,600].forEach(t=>setTimeout(revealField,t));}});
+PH.addEventListener('focusin',e=>{if(/^(INPUT|TEXTAREA)$/.test(e.target.tagName)||e.target.isContentEditable){[80,320,600].forEach(t=>setTimeout(revealField,t));}});
 if(window.visualViewport){const vv=visualViewport;const fit=()=>{if(innerWidth>430){PH.style.height='';PH.style.transform='';return;}
- PH.style.height=vv.height+'px';PH.style.transform=vv.offsetTop?`translateY(${vv.offsetTop}px)`:'';if(document.scrollingElement)document.scrollingElement.scrollTop=0;revealField();};
+ PH.style.height=vv.height+'px';PH.classList.toggle('kbup',vv.height<innerHeight*0.8);PH.style.transform=vv.offsetTop?`translateY(${vv.offsetTop}px)`:'';if(document.scrollingElement)document.scrollingElement.scrollTop=0;revealField();};
  vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));fit();}
 if(location.search.includes('dbg'))window.DBG={S,go,book,dictFetch,CACHE,A,openPop,renderOv,render,setCap:o=>{CAP=o;}};
 loadState().then(async()=>{S.seeds=S.seeds||[];if(!S.seeds.includes('lib1')&&!location.search.includes('sample')){seedLibAll();S.seeds.push('lib1','lib2','magi');saveSoon();}if(!S.seeds.includes('lib2')&&typeof LIB!=='undefined'){const g=S.books.find(b=>b.title==='The Great Gatsby');const at=g?g.added:U++;if(g){S.books=S.books.filter(b=>b!==g);S.cards=S.cards.filter(c=>c.bookId!==g.id);}if(!S.books.some(b=>b.title==='Jane Eyre')){const o=LIB.find(o=>o.title==='Jane Eyre');if(o){const nb=seedLib(o);nb.added=at;}}S.seeds.push('lib2');saveSoon();}if(!S.seeds.includes('p2')){S.books.forEach(b=>{if((b.cover.color||'').toUpperCase()==='#EE5A24')b.cover.color='#9A6E86';if(b.my&&(b.my.color||'').toUpperCase()==='#EE5A24')b.my.color='#9A6E86';if(b.scol&&(b.scol.join()===P1PCOL.join()||b.scol.join()===OLDPCOL.join()))b.scol=[...PCOL];});S.seeds.push('p2');saveSoon();}if(!S.seeds.includes('p1')){S.books.forEach(b=>{const k=(b.cover.color||'').toLowerCase();if(P1MAP[k])b.cover.color=P1MAP[k];const m=(b.my&&b.my.color||'').toLowerCase();if(P1MAP[m])b.my.color=P1MAP[m];if(b.scol&&b.scol.join()===OLDPCOL.join())b.scol=[...PCOL];});S.seeds.push('p1');saveSoon();}if(!S.seeds.includes('bgw')){S.books.forEach(b=>{if(b.my&&b.my.bg==='#fbf7ef')b.my.bg='#ffffff';});S.seeds.push('bgw');saveSoon();}render();let ch=false;for(const b of S.books)for(const c of [b.cover,b.my]){if(c&&c.img&&c.img.startsWith('data:')&&c.img.length>250000){c.img=await shrinkImg(c.img,640,false);ch=true;}}if(ch){saveSoon();render();}});
