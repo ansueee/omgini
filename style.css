@@ -472,3 +472,6 @@ button:active{transform:scale(.97)}
 /* 사전 크게: 키보드·원문 숨기고 위 반 한글, 아래 반 사전 */
 .kpo .kbd,.kpo .edfab,.kpo .edsrch,.kpo .en.ing{display:none}
 .kpo .kpan,.kpo .kpan.k{bottom:0;height:50%;max-height:50%}
+
+/* 옮기다 넘어온 자리: 형광펜 */
+.rd.kr .s.omhl{background:linear-gradient(transparent 58%,rgba(240,214,120,.6) 58%);-webkit-box-decoration-break:clone;box-decoration-break:clone}
