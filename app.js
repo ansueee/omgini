@@ -5,7 +5,10 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 let U=1;const nid=p=>p+(U++);const INK='#2a2826';
 const COARSE=matchMedia('(pointer:coarse)').matches;
 const SB='';
-const PCOL=['#6f332e','#3dbd62','#e61c83','#deaf24','#94348e','#6a297f'];
+const PCOL=['#EE5A24','#2DBE60','#F0A6D3','#F2B15A','#9A6E86','#1F5A7A'];
+const OLDPCOL=['#6f332e','#3dbd62','#e61c83','#deaf24','#94348e','#6a297f'];
+// 색감조합 1: 예전 표지색 → 새 표지색
+const P1MAP={'#3d5a80':'#1F5A7A','#c9d6c3':'#A9BCAB','#e0a458':'#F2A477','#c9b8e6':'#F0A6D3','#6a8d73':'#5B1B2C','#b5524b':'#EE5A24','#f2e8cf':'#EFE3B2','#e9e5df':'#EFE3B2','#e9d8c4':'#F2A477','#d7d3e8':'#F0A6D3','#f0d9a8':'#EDF09B','#cfe0e8':'#A9BCAB','#2f6b3a':'#2DBE60','#6ec6e8':'#A9BCAB','#c97b84':'#9A6E86','#e2dc0a':'#EDF09B','#f2c14e':'#F2B15A'};
 const PSIZE=[[32,38],[63,31],[32,38],[38,31],[32,38],[63,31]];
 
 const S12=[['The bus was late again, so I sat on the curb and watched the rain fold itself into the gutters.','버스가 또 늦어서, 나는 연석에 앉아 빗물이 배수로 속으로 접혀 들어가는 것을 지켜보았다.'],
@@ -99,7 +102,7 @@ const DB={o:null,open(){return this.o||(this.o=new Promise((res,rej)=>{const r=i
 let saveT;function saveSoon(){clearTimeout(saveT);saveT=setTimeout(saveNow,700);}
 
 // ===== 예시 책: 오 헨리 「크리스마스 선물」 (퍼블릭 도메인) + 단어장·스크랩·메모 =====
-function seedMagi(){if(typeof MAGI==='undefined')return;const b=mkBook({title:'The Gift of the Magi',author:'O. Henry',pub:'1905',color:'#3d5a80'});
+function seedMagi(){if(typeof MAGI==='undefined')return;const b=mkBook({title:'The Gift of the Magi',author:'O. Henry',pub:'1905',color:'#1F5A7A'});
  MAGI.forEach(([n,sub,paras])=>addParas(b,n,sub,paras));
  const nz=w=>w.toLowerCase().replace(/[^a-z0-9]/g,'');
  const find=(ph,from=0)=>{const ws=ph.split(' ').map(nz);for(let i=from;i<=b.toks.length-ws.length;i++){if(ws.every((w,k)=>nz(b.toks[i+k].w)===w))return i;}return -1;};
@@ -127,7 +130,7 @@ const sentOf=(b,sid)=>b.sents.find(s=>s.sid===sid);
 function curCh(b){const s=b.pos&&sentOf(b,b.pos);return s?s.ch:(b.chs[0]||{}).n;}
 function isDark(h){const n=parseInt(h.slice(1),16);return((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000<140;}
 function coverHTML(b){if(b.cover.img)return`<div class=cv style="background-image:url(${b.cover.img})"></div>`;return`<div class="cv gen" style="background:${b.cover.color};color:${isDark(b.cover.color)?'#fff':INK}"><span>${esc(b.title)}</span></div>`;}
-function myCover(b){if(!b.my.custom)return`<div class="cv my line"><span class=mt>${esc(b.my.title||b.title)}</span></div>`;if(b.my.img)return`<div class=cv style="background-image:url(${b.my.img})"></div>`;return`<div class="cv my" style="background:${b.my.color};color:${isDark(b.my.color)?'#fff':INK}"><span class=mt>${esc(b.my.title||'제목 없음')}</span><span class=mo>옮긴이 ${esc(b.my.tr)}</span></div>`;}
+function myCover(b){if(!b.my.custom)return`<div class="cv my line"><span class=mt>${esc(b.my.title||b.title)}</span></div>`;if(b.my.img)return`<div class=cv style="background-image:url(${b.my.img})"></div>`;return`<div class="cv my" style="background:${b.my.color};color:${isDark(b.my.color)?'#fff':INK}"><span class=mt>${esc(b.my.title||'제목 없음')}</span></div>`;}
 function toast(m){TO.textContent=m;TO.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>TO.classList.remove('on'),1700);}
 function useAt(b,i){for(const c of S.cards){if(c.bookId!==b.id)continue;for(let k=0;k<c.uses.length;k++){const u=c.uses[k];if(!u.via&&i>=u.from&&i<=u.to)return{c,k};}}return null;}
 const cardsIn=(b,sid)=>S.cards.filter(c=>c.bookId===b.id&&c.uses.some(u=>u.sid===sid));
@@ -165,7 +168,7 @@ const b4=seedBook({title:'Paper Birds (샘플)',author:'샘플 작가 D',pub:'�
  [1,'교실',[[['Our teacher taught us to fold paper birds on the last day of school.','선생님은 학기 마지막 날 우리에게 종이 새 접는 법을 가르쳐 주셨다.'],['Mine kept falling apart.','내 것은 자꾸 흐트러졌다.'],['He told me that a crooked bird still counts.','선생님은 비뚤어진 새도 새로 친다고 말씀하셨다.']]]]]});
 b4.my.title='종이 새';b4.ko['1.0.0']='마지막 수업 날, 선생님은 종이 새 접는 법을 알려 주셨다.';b4.ko['1.0.1']='내 새는 자꾸만 풀어졌다.';b4.ko['1.0.2']='선생님은 삐뚤어진 새도 새라고 하셨다.';
 seedCard(b4,'1.0.1','falling',2,'fall apart','동사','흐트러지다, 부서지다');seedScrap(b4,'1.0.2','a');b4.notes['1.0.2']='count = (자동사) 중요하다, 셈에 들다';
-mkBook({title:'Winter Orchard (샘플)',author:'샘플 작가 E',pub:'옮긴이 출판',color:'#3d5a80'});
+mkBook({title:'Winter Orchard (샘플)',author:'샘플 작가 E',pub:'옮긴이 출판',color:'#1F5A7A'});
 // --- 본문 더 채우기 ---
 function more(b,n,sub,paras){addParas(b,n,sub,paras.map(p=>p.map(x=>x[0]).join(' ')));paras.forEach(p=>p.forEach(([e,k])=>DEEPL[e]=k));}
 more(sb,2,'',[[['The station café was closing, so we sat on the steps instead.','역 카페가 문을 닫고 있어서, 우리는 대신 계단에 앉았다.'],['She told me about her new job, and I pretended not to be jealous.','그녀는 새 직장 이야기를 했고, 나는 질투 나지 않는 척했다.'],['Above us, the departure board flickered through cities neither of us had ever visited.','우리 위에서 출발 안내판이 둘 다 가 본 적 없는 도시들을 깜박이며 넘겼다.']]]);
@@ -190,20 +193,25 @@ const rootOf=t=>({n:t==='yeom'?'shelf':t==='om'?'omShelf':'amShelf'});
 function reset(){S.edit=false;S.memo=false;S.medit=null;S.ed=null;closeOv(true);}
 function go(r){S.hist.push(S.route);S.route=r;reset();render();}
 function back(){S.route=S.hist.pop()||rootOf(S.tab);reset();render();}
-function tabs(){return`<div class=tabs>${[['yeom','엶'],['om','옮'],['am','앎']].map(([k,l])=>`<button class="${S.tab===k?'on':''}" data-a=tab data-t=${k}>${l}</button>`).join('')}</div>`;}
+// 내 얼굴 (앱 아이콘 캐릭터) — 나중에 꾸미기 설정이 여기로
+function FACE(size){return`<button class=meface data-a=me aria-label="나" style="width:${size}px;height:${size}px"><svg viewBox="0 0 400 400" width="${size}" height="${size}"><rect width="400" height="400" fill="#EE5A24"/><g transform="translate(-8 0)"><circle cx="210" cy="215" r="110" fill="#F6D7C3"/><circle cx="322" cy="236" r="16" fill="#F6D7C3"/><path d="M96 230 C92 140 150 96 214 96 C268 96 306 122 318 170 C284 172 250 160 226 138 C214 170 196 186 176 192 L176 316 C130 306 100 276 96 230 Z" fill="#1E1B18"/><path d="M118 176 C146 126 196 106 252 112" stroke="#FFD23F" stroke-width="18" stroke-linecap="round" fill="none"/></g></svg></button>`;}
+const TI={book:'<path d="M5 5.5A1.5 1.5 0 0 1 6.5 4H17a1 1 0 0 1 1 1v13H7a2 2 0 0 0-2 2z"/><path d="M5 20a2 2 0 0 1 2-2h11v2.5H7"/>',arrow:'<path d="M4.5 15.5C6 10 10.5 7.2 17 8.2"/><path d="m13.6 4.8 3.8 3.5-3.6 3.8"/>',note:'<rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"/>'};
+function tabs(){return`<div class=tabs>${[['yeom','서재','book'],['om','옮기기','arrow'],['am','노트','note']].map(([k,l,ic])=>`<button class="${S.tab===k?'on':''}${ic==='arrow'?' tmid':''}" data-a=tab data-t=${k} aria-label="${l}"><span class=ti><svg viewBox="0 0 24 24" width=24 height=24 fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round>${TI[ic]}</svg></span><span class=tl>${l}</span></button>`).join('')}</div>`;}
 let lastRoute=null,keep=null;
 function render(){const r=S.route;S.tab=tabOf(r);const b=r.b?book(r.b):null;
  keep=(r===lastRoute&&$('#rb'))?scrollAnchor($('#rb')):null;lastRoute=r;
  const V={shelf:vShelf,add:vAdd,book:()=>vBook(b,r.lang||'en'),cap:vCap,manual:vMan,read:()=>vRead(b),omShelf:vOmShelf,omWork:()=>vOm(b),kr:()=>vKr(b),amShelf:vAm,card:()=>vCard(S.cards.find(c=>c.id===r.c))};
- SC.innerHTML=V[r.n]();after(r,b);}
+ const nk=r.n+'|'+(r.b||'')+'|'+(r.lang||''),enter=S._nk!==nk;S._nk=nk;
+ SC.innerHTML=V[r.n]();after(r,b);
+ if(enter){SC.classList.remove('enter');void SC.offsetWidth;SC.classList.add('enter');clearTimeout(S._enT);S._enT=setTimeout(()=>SC.classList.remove('enter'),900);}}
 
 // ---------- 서재 ----------
 function sorted(){return[...S.books].sort(S.sortT?(a,c)=>a.title.localeCompare(c.title):(a,c)=>c.added-a.added);}
 function vShelf(){const bs=sorted();
- return`${SB}<div class=logo>옮긴이</div><div class=row1><button class=plus data-a=goAdd>+</button><b>${bs.length}</b><span class=sp></span><button class=sort data-a=sort title="정렬">⇅</button></div>
- <div class=body><div class=grid>${bs.map(b=>`<div class=bk data-a=openBook data-b=${b.id} data-l=en>${coverHTML(b)}<div class=bt>${esc(b.title)}</div><div class=ba>${esc(b.author)}</div></div>`).join('')}</div></div>${tabs()}`;}
+ return`${SB}<div class=logo>${FACE(46)}</div><div class=row1><button class=plus data-a=goAdd>+</button><b>${bs.length}</b><span class=sp></span><button class=sort data-a=sort title="정렬">⇅</button></div>
+ <div class=body><div class=grid>${bs.map((b,i)=>`<div class=bk style="--i:${i}" data-a=openBook data-b=${b.id} data-l=en>${coverHTML(b)}<div class=bt>${esc(b.title)}</div><div class=ba>${esc(b.author)}</div></div>`).join('')}</div></div>${tabs()}`;}
 function vOmShelf(){const bs=sorted();
- return`${SB}<div class=logo>옮</div><div class=row1><b>${bs.length}</b><span class=sub>내가 옮긴 책</span><span class=sp></span><button class=sort data-a=sort>⇅</button></div><div class=body><div class=grid>${bs.map(b=>{return`<div class=bk data-a=openBook data-b=${b.id} data-l=ko>${myCover(b)}<div class=bt>${esc(b.my.title||b.title)}</div></div>`;}).join('')||'<div class=empty>엶에 책을 등록하면<br>여기 한글판이 생겨.</div>'}</div></div>${tabs()}`;}
+ return`${SB}<div class=logo>${FACE(46)}</div><div class=row1><b>${bs.length}</b><span class=sub>내가 옮긴 책</span><span class=sp></span><button class=sort data-a=sort>⇅</button></div><div class=body><div class=grid>${bs.map((b,i)=>{return`<div class=bk style="--i:${i}" data-a=openBook data-b=${b.id} data-l=ko>${myCover(b)}<div class=bt>${esc(b.my.title||b.title)}</div></div>`;}).join('')||'<div class=empty>엶에 책을 등록하면<br>여기 한글판이 생겨.</div>'}</div></div>${tabs()}`;}
 
 // ---------- 새 책 등록 ----------
 let F;const resetF=()=>F={tab:'info',gq:'',gres:null,q:'',res:null,mode:'gen',img:null,color:'#e9e5df',title:'',author:'',pub:''};resetF();
@@ -365,7 +373,7 @@ function vAm(){const bs=amBooks(),all=AM.bk==='all';let body;
  else if(AM.seg==='s')body=bs.flatMap(b=>b.scraps.map(sc=>scrapRow(b,sc))).join('')||'<div class=empty>아직 스크랩이 없어.</div>';
  else if(AM.seg==='m')body=bs.map(b=>memoItems(b,all)).join('')||'<div class=empty>엶에서 memo를 열고 문장을 누르면 여기 모여.<br>뜻은 단어장, 생각은 메모.</div>';
  else body=vQuiz(bs);
- return`${SB}<div class=logo>앎</div><div class=seg>${[['w','단어'],['s','스크랩'],['m','메모'],['q','퀴즈']].map(([k,l])=>`<button class="${AM.seg===k?'on':''}" data-a=amSeg data-s=${k}>${l}</button>`).join('')}</div>
+ return`${SB}<div class=logo>${FACE(46)}</div><div class=seg>${[['w','단어'],['s','스크랩'],['m','메모'],['q','퀴즈']].map(([k,l])=>`<button class="${AM.seg===k?'on':''}" data-a=amSeg data-s=${k}>${l}</button>`).join('')}</div>
  <div class=chips>${[['all','전체']].concat(S.books.map(b=>[b.id,b.title])).map(([k,l])=>`<button class="chip2 ${AM.bk===k?'on':''}" data-a=amBk data-k=${k}>${esc(l)}</button>`).join('')}</div>
  <div class=body>${body}</div>${tabs()}`;}
 function dictHTML(e,empty,sa){const sy=w=>`<button data-a=${sa||'syn'} data-w="${esc(w)}">${esc(w)}</button>`;
@@ -420,7 +428,7 @@ function vSheet(){const sh=S.sheet,b=book(sh.bId),e=sh.entry,s=sentOf(b,sh.sid),
 
 // ---------- 오버레이 ----------
 function closeOv(silent){csClear();S.shStack=[];S.kr=null;S.kp=null;S.ov=null;S.sheet=null;S.bubPress=false;if(silent)OV.innerHTML='';else renderOv();}
-const CV=['#2a2826','#3d5a80','#b5524b','#e0a458','#6a8d73','#c9b8e6','#f2e8cf','#ffffff'],BG=['#ffffff','#fbf7ef','#f3efe6','#eef3ee','#eef1f7','#2a2826'];
+const CV=['#EE5A24','#F2A477','#A9BCAB','#1F5A7A','#F0A6D3','#9A6E86','#5B1B2C','#EDF09B'],BG=['#ffffff','#fbf7ef','#f3efe6','#eef3ee','#eef1f7','#2a2826'];
 function renderOv(){const r=S.route,b=r.b?book(r.b):null;let h='';
  if(S.ov==='wpop')h=vPop();else if(S.ov==='sheet')h=vSheet();
  else if(S.ov==='fab')h=`<div class="scrim wh" data-a=closeOv></div><div class=fabm><button class=bp data-a=src data-s=cam>카메라</button><button class=bp data-a=src data-s=photo>사진</button><button class=bp data-a=src data-s=man>직접 입력</button></div>`;
@@ -680,6 +688,7 @@ const A={
  readKo:()=>{const b=book(S.route.b);go({n:'kr',b:b.id,sid:b.pos});},
  chOpen:t=>{const b=book(S.route.b),s=b.sents.find(x=>x.ch===+t.dataset.n);if(!s)return;b.pos=s.sid;go(S.route.lang==='ko'?(doneCount(b)?{n:'kr',b:b.id,sid:s.sid}:{n:'omWork',b:b.id}):{n:'read',b:b.id,sid:s.sid});},
  fab:()=>{S.ov='fab';renderOv();},
+ me:t=>{t.classList.remove('nod');void t.offsetWidth;t.classList.add('nod');toast('내 캐릭터 꾸미기는 곧 열려');},
  src:t=>{const b=book(S.route.b),last=b.chs[b.chs.length-1];CAP={lines:OCR,a:null,z:null,txt:'',n:last?last.n:1,sub:last?last.sub:'',img:null,b:b.id};const s=t.dataset.s;
   if(s==='man'||s==='cam'){S.scan=s==='cam';closeOv(true);go({n:'manual',b:b.id});return;}
   const f=$('#fimg');if(s==='cam')f.setAttribute('capture','environment');else f.removeAttribute('capture');closeOv();f.click();},
@@ -716,7 +725,7 @@ const A={
  gpick:async t=>{const x=(F.gres||[])[+t.dataset.i];if(!x||F.gloading)return;F.gloading=`‘${x.title}’ 본문 불러오는 중`;render();
   try{const r=await fetch('/api/gtext?id='+x.id);const j=await r.json();if(!r.ok||!j.text)throw new Error(j.error||r.status);
    const{chs,cut}=splitBook(j.text);if(!chs.length)throw new Error('본문을 못 나눴어');
-   const b=mkBook({title:j.title||x.title,author:j.author||x.author,pub:'Project Gutenberg',img:j.img||x.img,color:['#e9d8c4','#c9d6c3','#d7d3e8','#f0d9a8','#cfe0e8'][U%5]});
+   const b=mkBook({title:j.title||x.title,author:j.author||x.author,pub:'Project Gutenberg',img:j.img||x.img,color:['#F2A477','#A9BCAB','#F0A6D3','#EDF09B','#1F5A7A'][U%5]});
    chs.forEach((c,k)=>addParas(b,k+1,c.sub,c.paras));F.gloading=null;saveSoon();S.hist=[];go({n:'book',b:b.id,lang:'en'});S.hist=[{n:'shelf'}];
    toast(cut?`앞부분 ${chs.length}챕터까지 불러왔어 (긴 책이라 나눠 담았어)`:`${chs.length}챕터 불러왔어`);}
   catch(e){F.gloading=null;render();toast('불러오기 실패 · '+String(e.message||e).slice(0,50));}},
@@ -814,5 +823,5 @@ if(window.visualViewport){const vv=visualViewport;const fit=()=>{if(innerWidth>4
  PH.style.height=vv.height+'px';PH.style.transform=vv.offsetTop?`translateY(${vv.offsetTop}px)`:'';if(document.scrollingElement)document.scrollingElement.scrollTop=0;};
  vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));fit();}
 if(location.search.includes('dbg'))window.DBG={S,go,book,dictFetch,CACHE};
-loadState().then(async()=>{S.seeds=S.seeds||[];if(!S.seeds.includes('magi')){seedMagi();S.seeds.push('magi');saveSoon();}if(!S.seeds.includes('bgw')){S.books.forEach(b=>{if(b.my&&b.my.bg==='#fbf7ef')b.my.bg='#ffffff';});S.seeds.push('bgw');saveSoon();}render();let ch=false;for(const b of S.books)for(const c of [b.cover,b.my]){if(c&&c.img&&c.img.startsWith('data:')&&c.img.length>250000){c.img=await shrinkImg(c.img,640,false);ch=true;}}if(ch){saveSoon();render();}});
+loadState().then(async()=>{S.seeds=S.seeds||[];if(!S.seeds.includes('magi')){seedMagi();S.seeds.push('magi');saveSoon();}if(!S.seeds.includes('p1')){S.books.forEach(b=>{const k=(b.cover.color||'').toLowerCase();if(P1MAP[k])b.cover.color=P1MAP[k];const m=(b.my&&b.my.color||'').toLowerCase();if(P1MAP[m])b.my.color=P1MAP[m];if(b.scol&&b.scol.join()===OLDPCOL.join())b.scol=[...PCOL];});S.seeds.push('p1');saveSoon();}if(!S.seeds.includes('bgw')){S.books.forEach(b=>{if(b.my&&b.my.bg==='#fbf7ef')b.my.bg='#ffffff';});S.seeds.push('bgw');saveSoon();}render();let ch=false;for(const b of S.books)for(const c of [b.cover,b.my]){if(c&&c.img&&c.img.startsWith('data:')&&c.img.length>250000){c.img=await shrinkImg(c.img,640,false);ch=true;}}if(ch){saveSoon();render();}});
 }

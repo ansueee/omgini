@@ -280,3 +280,48 @@ input,textarea{font:inherit;color:inherit}
 /* 긴 책: 화면 밖 문단은 그리지 않기 (앨리스처럼 단어 수만 개일 때 버벅임 방지) */
 .rd.long .pg,.en.long .pg{content-visibility:auto;contain-intrinsic-size:auto 160px}
 .w.rp{outline:.5px solid transparent}
+
+/* ===== 색감조합 1 (2026-12-08): 바탕 흰색, 포인트 토마토 · 표지/스크랩은 조합 색 ===== */
+:root{--pt:#EE5A24;--pt-ink:#fff;--apricot:#F2A477;--sage:#A9BCAB;--teal:#1F5A7A;--pink:#F0A6D3;--mauve:#9A6E86;--wine:#5B1B2C;--lemon:#EDF09B}
+.plus,.fab,.cta,.edfab{background:var(--pt);color:var(--pt-ink)}
+.fab{box-shadow:0 8px 20px rgba(238,90,36,.35)}
+.mode button{border-color:#d9d4ce;color:#8a8580}
+.mode .on{background:var(--pt);border-color:var(--pt);color:#fff}
+::highlight(cs){background-color:rgba(238,90,36,.18)}
+@supports not selector(::highlight(x)){.w.cs{background:rgba(238,90,36,.18);box-shadow:3px 0 0 rgba(238,90,36,.18),-3px 0 0 rgba(238,90,36,.18)}}
+.w.csx{background:rgba(238,90,36,.18)}
+
+/* 헤더: '옮긴이' 글자 대신 내 얼굴 */
+.logo{padding:6px 0 10px;display:flex;justify-content:center}
+.meface{display:block;border-radius:30%;overflow:hidden;padding:0;line-height:0;box-shadow:0 4px 12px rgba(238,90,36,.25);transition:transform .2s}
+.meface svg{display:block}
+.meface:active{transform:scale(.92) rotate(-6deg)}
+@keyframes nod{0%{transform:none}30%{transform:rotate(-12deg) translateY(-2px)}60%{transform:rotate(6deg)}100%{transform:none}}
+.meface.nod{animation:nod .55s ease-out}
+
+/* 탭바: 책 · 화살표(가운데) · 노트 */
+.tabs{height:82px;align-items:flex-start;padding:8px 18px 18px}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;color:#c9c4be;font-family:inherit;font-size:10.5px;font-weight:600;transition:color .2s,transform .15s}
+.tabs button .ti{display:grid;place-items:center;width:34px;height:30px}
+.tabs .on{color:#2a2826}
+.tabs .on .tl{color:#2a2826}
+.tabs .tmid .ti{width:50px;height:50px;margin-top:-18px;border-radius:50%;background:#fff;color:var(--pt);box-shadow:0 0 0 1.5px #eeebe7}
+.tabs .tmid.on .ti{background:var(--pt);color:#fff;box-shadow:0 8px 18px rgba(238,90,36,.35)}
+.tabs .tmid svg{transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.tabs .tmid:active svg{transform:translateX(4px) rotate(10deg)}
+.tabs button:active{transform:scale(.94)}
+
+/* 움직임: 화면이 바뀔 때만 */
+@keyframes scrIn{from{opacity:0;transform:translateY(10px)}}
+#screen.enter{animation:scrIn .26s cubic-bezier(.2,.8,.2,1)}
+@keyframes bkIn{from{opacity:0;transform:translateY(16px) scale(.96)}}
+#screen.enter .bk{animation:bkIn .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*45ms)}
+@keyframes faceIn{0%{opacity:0;transform:translateY(-8px) rotate(-10deg)}60%{opacity:1;transform:rotate(5deg)}100%{transform:none}}
+#screen.enter .meface{animation:faceIn .6s ease-out both}
+@keyframes bmIn{from{transform:translateY(-100%)}}
+#screen.enter .bm{animation:bmIn .4s cubic-bezier(.2,.8,.2,1) both}
+@keyframes popIn{from{opacity:0;transform:translateY(10px) scale(.9)}}
+.fabm .bp{animation:popIn .26s cubic-bezier(.2,.8,.2,1) both}.fabm .bp:nth-child(2){animation-delay:.04s}.fabm .bp:nth-child(3){animation-delay:.08s}
+.cta,.fab,.plus,.mode button,.edfab,.edsrch,.bk{transition:transform .15s}
+.cta:active,.fab:active,.plus:active,.mode button:active,.edfab:active,.edsrch:active{transform:scale(.95)}
+.bk:active{transform:scale(.97)}
