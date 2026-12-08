@@ -5,6 +5,7 @@
 //   OPENAI_MODEL : 쓸 모델 이름 (예: 테스트에서 고른 모델)
 //   GEMINI_KEY   : (테스트용) Google AI Studio의 Gemini API 키. 있으면 OpenAI 대신 이걸 씀
 //   GEMINI_MODEL : (선택) Gemini 모델 이름. 비우면 최신 flash
+//   URIMAL_KEY   : 국립국어원 우리말샘 오픈 API 인증키
 //   BOOKS_KEY    : (선택) Google Books API 키. 없어도 검색은 돼 (안 되면 Open Library로)
 const RULES = `너는 영어 소설을 읽는 한국어 사용자를 돕는 번역 도우미야.
 - 사전 뜻을 장면에 맞춰 바꾸거나 부드럽게 풀어 쓰지 마. 사전 뜻은 앱이 따로 보여 준다.
@@ -53,10 +54,13 @@ export default {
 
       if (url.pathname === '/api/status' && url.searchParams.has('test')) {
         // 주소창에서 열어 보는 AI 점검: /api/status?test
-        try { const out = await openai(env, [{ role: 'user', content: 'Reply with just: ok' }]); return json({ ai: 'ok', reply: out.slice(0, 40), via: env.GEMINI_KEY ? 'gemini' : 'openai' }); }
-        catch (e) { return json({ ai: 'error', error: String(e.message || e) }); }
+        const out = {};
+        try { const r = await openai(env, [{ role: 'user', content: 'Reply with just: ok' }]); out.ai = 'ok'; out.reply = r.slice(0, 40); out.via = env.GEMINI_KEY ? 'gemini' : 'openai'; }
+        catch (e) { out.ai = 'error'; out.error = String(e.message || e); }
+        if (env.URIMAL_KEY) { try { const r = await fetch(`https://opendict.korean.go.kr/api/search?key=${env.URIMAL_KEY}&req_type=json&q=${encodeURIComponent('사랑')}`); const t = await r.text(); out.urimal = r.status + ' ' + t.slice(0, 160); } catch (e) { out.urimal = 'error ' + e.message; } }
+        return json(out);
       }
-      if (url.pathname === '/api/status') return json({ deepl: !!env.DEEPL_KEY, ai: !!(env.GEMINI_KEY || env.OPENAI_KEY), aiVia: env.GEMINI_KEY ? 'gemini' : (env.OPENAI_KEY ? 'openai' : null) });
+      if (url.pathname === '/api/status') return json({ deepl: !!env.DEEPL_KEY, ai: !!(env.GEMINI_KEY || env.OPENAI_KEY), kr: !!env.URIMAL_KEY, aiVia: env.GEMINI_KEY ? 'gemini' : (env.OPENAI_KEY ? 'openai' : null) });
 
       if (url.pathname === '/api/translate' && req.method === 'POST') {
         if (!env.DEEPL_KEY) return json({ error: 'no key' }, 503);
@@ -112,6 +116,42 @@ export default {
         const z = text.search(/\*\*\*\s*END OF (THE|THIS) PROJECT GUTENBERG/i);
         if (z >= 0) text = text.slice(0, z);
         return json({ title: b.title, author: (b.authors || []).map(x => x.name.split(', ').reverse().join(' ')).join(', '), img: f['image/jpeg'] || '', text });
+      }
+
+      if (url.pathname === '/api/kr/search' || url.pathname === '/api/kr/view') {
+        // 우리말샘 (국립국어원, CC BY-SA 2.0 KR)
+        if (!env.URIMAL_KEY) return json({ error: 'no key' }, 503);
+        const arr = x => Array.isArray(x) ? x : (x == null ? [] : [x]);
+        const clean = t => String(t || '').replace(/<[^>]+>/g, '').replace(/\^/g, ' ').replace(/\s+/g, ' ').trim();
+        const base = 'https://opendict.korean.go.kr/api/';
+        if (url.pathname === '/api/kr/search') {
+          const q = (url.searchParams.get('q') || '').trim().slice(0, 40);
+          const method = ['exact', 'start', 'include'].includes(url.searchParams.get('m')) ? url.searchParams.get('m') : 'exact';
+          const target = url.searchParams.get('t') === 'def' ? 9 : 1;
+          if (!q) return json({ items: [] });
+          const r = await fetch(`${base}search?key=${env.URIMAL_KEY}&req_type=json&part=word&advanced=y&target=${target}&method=${method}&num=30&q=${encodeURIComponent(q)}`);
+          const txt = await r.text();
+          let j; try { j = JSON.parse(txt); } catch (e) { return json({ error: 'urimal ' + r.status + ' ' + txt.slice(0, 120) }, 502); }
+          if (j.error) return json({ error: 'urimal ' + (j.error.error_code || '') + ' ' + (j.error.message || '') }, 502);
+          const items = [];
+          arr(j.channel && j.channel.item).forEach(it => arr(it.sense).forEach(se => items.push({ word: clean(it.word), code: se.target_code, pos: se.pos || '', def: clean(se.definition), type: se.type || '' })));
+          return json({ items });
+        }
+        const code = (url.searchParams.get('code') || '').replace(/\D/g, '');
+        if (!code) return json({ error: 'bad code' }, 400);
+        const r = await fetch(`${base}view?key=${env.URIMAL_KEY}&req_type=json&method=target_code&q=${code}`);
+        const txt = await r.text();
+        let j; try { j = JSON.parse(txt); } catch (e) { return json({ error: 'urimal ' + r.status + ' ' + txt.slice(0, 120) }, 502); }
+        if (j.error) return json({ error: 'urimal ' + (j.error.error_code || '') + ' ' + (j.error.message || '') }, 502);
+        const it = arr(j.channel && j.channel.item)[0] || {};
+        const wi = arr(it.word_info)[0] || {};
+        const senses = arr(it.sense_info).map(se => ({
+          no: se.sense_no, pos: se.pos || '', type: se.type || '', def: clean(se.definition),
+          // 출전이 있는 용례는 원저작자 권리라 빼고, 출전 없는 용례만
+          ex: arr(se.example_info).filter(e => !e.source).map(e => clean(e.example)).filter(Boolean).slice(0, 2),
+          rel: arr(se.relation_info).map(x => ({ word: clean(x.word), type: x.type || '', code: x.link_target_code || '' })).filter(x => x.word),
+        }));
+        return json({ code, word: clean(wi.word), pron: arr(wi.pronunciation_info).map(x => x.pronunciation).filter(Boolean)[0] || '', origin: arr(wi.original_language_info).map(x => x.original_language).join(''), senses });
       }
 
       if (url.pathname === '/api/books') {

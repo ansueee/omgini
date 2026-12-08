@@ -64,7 +64,7 @@ function lemma(w){w=w.toLowerCase().replace(/’/g,"'");if(DICT[w])return w;if(I
 
 // ===== 실제 연결: 사전 · 번역 · AI · 저장 =====
 const API={deepl:false,ai:false};
-const APIP=fetch('/api/status').then(r=>r.ok?r.json():{}).then(j=>{API.deepl=!!j.deepl;API.ai=!!j.ai;}).catch(()=>{});
+const APIP=fetch('/api/status').then(r=>r.ok?r.json():{}).then(j=>{API.deepl=!!j.deepl;API.ai=!!j.ai;API.kr=!!j.kr;}).catch(()=>{});
 const CACHE={dict:{},tr:{},ai:{},alt:{}};
 const POSKO={noun:'명사',verb:'동사',adjective:'형용사',adverb:'부사',pronoun:'대명사',preposition:'전치사',conjunction:'접속사',interjection:'감탄사',phrase:'구',determiner:'한정사'};
 function candidates(w){w=w.toLowerCase().replace(/’/g,"'");const out=[w];if(IRR[w])out.push(IRR[w]);
@@ -417,7 +417,7 @@ function vSheet(){const sh=S.sheet,b=book(sh.bId),e=sh.entry,s=sentOf(b,sh.sid),
  return h;}
 
 // ---------- 오버레이 ----------
-function closeOv(silent){csClear();S.shStack=[];S.ov=null;S.sheet=null;S.bubPress=false;if(silent)OV.innerHTML='';else renderOv();}
+function closeOv(silent){csClear();S.shStack=[];S.kr=null;S.krPress=false;S.ov=null;S.sheet=null;S.bubPress=false;if(silent)OV.innerHTML='';else renderOv();}
 const CV=['#2a2826','#3d5a80','#b5524b','#e0a458','#6a8d73','#c9b8e6','#f2e8cf','#ffffff'],BG=['#ffffff','#fbf7ef','#f3efe6','#eef3ee','#eef1f7','#2a2826'];
 function renderOv(){const r=S.route,b=r.b?book(r.b):null;let h='';
  if(S.ov==='wpop')h=vPop();else if(S.ov==='sheet')h=vSheet();
@@ -430,6 +430,8 @@ function renderOv(){const r=S.route,b=r.b?book(r.b):null;let h='';
   <div class=fl>표지</div><div class=sw>${CV.map(c=>`<button class="swc ${(ko?b.my.color:b.cover.color)===c&&!(ko?b.my.img:b.cover.img)?'on':''}" style="background:${c}" data-a=setCov data-c="${c}"></button>`).join('')}<button class=pl data-a=infoAlbum style="padding:5px 12px;font-size:12px">앨범에서 선택</button></div>
   ${ko?`<div class=fl>한글 제목</div><input class=in data-g=title value="${esc(b.my.title)}" placeholder="내 책 제목"><div class=fl>옮긴이</div><input class=in data-g=tr value="${esc(b.my.tr)}">`:`<div class=fl>제목</div><input class=in data-g=title value="${esc(b.title)}"><div class=fl>저자</div><input class=in data-g=author value="${esc(b.author)}"><div class=fl>출판사</div><input class=in data-g=pub value="${esc(b.pub)}">`}
   <button class=cta data-a=closeOvR>완료</button></div>`;}
+ else if(S.ov==='krbub')h=`<div class="bub krbub" style="left:${S.krBub.x}px;top:${S.krBub.y}px"><button data-a=krOpen>우리말샘</button></div>`;
+ else if(S.ov==='krsheet')h=vKrSheet();
  else if(S.ov==='delc'){const nc=S.cards.filter(c=>c.bookId===b.id).length,ns=b.scraps.length,nm=Object.values(b.notes).filter(x=>(x||'').trim()).length;
   h=`<div class=scrim data-a=closeOvR></div><div class=dlg><div class=dtitle>‘${esc(b.title)}’을 삭제할까?</div><div class=fnote>원서와 한글판, 단어 ${nc}개 · 스크랩 ${ns}개 · 메모 ${nm}개가 함께 지워지고 되돌릴 수 없어.</div><div class=dbtn><button data-a=delNo>취소</button><button class=dred data-a=delYes>삭제</button></div></div>`;}
  const _p=OV.querySelector('.sheet,.wpop'),_st=_p?_p.scrollTop:0,_same=S._lastOv===S.ov&&S._lastSh===S.sheet;
@@ -510,7 +512,7 @@ function sdStart(el,y,head){const H=PH.getBoundingClientRect().height,st0=S.ov;i
 function sdMove(y,ev){const d=SD;if(!d)return;const dy=y-d.y0;
  if(!d.on){if(Math.abs(dy)<6)return;const full=S.ov==='sheet';if(!(d.head||(dy<0&&!full)||(dy>0&&d.el.scrollTop<=0))){SD=null;return;}d.on=true;d.y0=y;d.h0=d.el.getBoundingClientRect().height;}
  if(ev&&ev.cancelable)ev.preventDefault();const h=Math.max(40,Math.min(d.H*0.94,d.h0-(y-d.y0)));d.el.style.transition='none';d.el.style.maxHeight='none';d.el.style.height=h+'px';d.cur=h;d.pts.push({y,t:Date.now()});if(d.pts.length>5)d.pts.shift();}
-function sdEnd(){const d=SD;SD=null;if(!d||!d.on)return;const a=d.pts[0],b=d.pts[d.pts.length-1],v=(b.y-a.y)/Math.max(1,b.t-a.t),h=d.cur||d.h0;
+function sdEnd(){const d=SD;SD=null;if(!d||!d.on)return;if(S.ov==='krsheet'){const a=d.pts[0],b=d.pts[d.pts.length-1],v=(b.y-a.y)/Math.max(1,b.t-a.t),h=d.cur||d.h0;d.el.style.transition='height .28s cubic-bezier(.2,.85,.25,1)';if(v>0.2||h<d.h0-60){d.el.style.height='0px';setTimeout(()=>closeOv(),290);}else{d.el.style.height='';d.el.style.maxHeight='';}return;}const a=d.pts[0],b=d.pts[d.pts.length-1],v=(b.y-a.y)/Math.max(1,b.t-a.t),h=d.cur||d.h0;
  const small=S.smallH||d.H*0.42,full=d.H*0.88;let t;
  if(v<-0.35)t=full;else if(d.st0==='sheet'&&(v>0.2||h<d.h0-50))t=0;else if(v>0.35)t=h>small+30?small:0;else t=[0,small,full].reduce((p,c)=>Math.abs(c-h)<Math.abs(p-h)?c:p);
  d.el.style.transition='height .28s cubic-bezier(.2,.85,.25,1)';d.el.style.height=t+'px';
@@ -522,7 +524,51 @@ OV.addEventListener('touchend',sdEnd);OV.addEventListener('touchcancel',sdEnd);
 OV.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;const g=e.target.closest('.hdl,.shh');if(!g||e.target.closest('button'))return;const el=g.closest('.wpop,.sheet.full');if(!el)return;sdStart(el,e.clientY,true);g.setPointerCapture(e.pointerId);});
 OV.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&SD)sdMove(e.clientY);});
 OV.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')sdEnd();});
-let selT;document.addEventListener('selectionchange',()=>{clearTimeout(selT);selT=setTimeout(onSel,260);});
+let selT,krT;document.addEventListener('selectionchange',()=>{clearTimeout(selT);selT=setTimeout(onSel,260);clearTimeout(krT);krT=setTimeout(krSelChk,300);});
+
+// ===== 우리말샘: 내 한글에서 말을 고르면 뜻 · 비슷한말 · 반대말을 타고 들어가기 =====
+function krSelChk(){const r=S.route;if(r.n!=='omWork'&&r.n!=='kr')return;const sel=getSelection();
+ if(!sel.rangeCount||sel.isCollapsed){if(S.ov==='krbub'&&!S.krPress){S.ov=null;renderOv();}return;}
+ const rg=sel.getRangeAt(0),n=rg.commonAncestorContainer,el=n.nodeType===1?n:n.parentElement;
+ const host=el&&el.closest&&(el.closest('#edx')||el.closest('#ko .ks')||el.closest('#rb.kr .s'));if(!host)return;
+ const text=sel.toString().trim();if(!text||text.length>20||/[A-Za-z]/.test(text))return;
+ const sidEl=host.closest('[data-sid]');if(!sidEl)return;
+ const pr=document.createRange();pr.selectNodeContents(host);pr.setEnd(rg.startContainer,rg.startOffset);
+ const raw=sel.toString(),lead=raw.length-raw.trimStart().length,pre=pr.toString().length+lead;
+ const rc=rg.getBoundingClientRect(),pc=PH.getBoundingClientRect();
+ S.krSel={bId:r.b,sid:sidEl.dataset.sid,text,pre,len:text.length};
+ const x=Math.max(60,Math.min(pc.width-60,rc.left+rc.width/2-pc.left));let y=rc.top-pc.top-46;if(y<60)y=rc.bottom-pc.top+12;
+ S.krBub={x,y};S.ov='krbub';renderOv();}
+const KRP=['에서부터','으로부터','에게서','이라고','에서는','으로는','으로서','으로써','처럼','까지','부터','마저','조차','보다','에서','에게','한테','으로','이랑','이나','라고','습니다','했다','였다','었다','았다','한다','는다','하고','하는','하게','하며','하던','했던','은','는','이','가','을','를','에','의','도','만','로','와','과','랑','고','며','게','던','다','한','할','히','지','요','서','면'];
+function krStem(w){w=w.replace(/[^가-힣]/g,'');for(const p of KRP){if(w.length>p.length&&w.endsWith(p))return w.slice(0,-p.length);}return w;}
+const krWord=w=>String(w||'').replace(/[-^]/g,'');
+async function krGet(url){const r=await fetch(url);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j;}
+async function krSearch(q,m){CACHE.krs=CACHE.krs||{};const k=m+'|'+q;if(CACHE.krs[k])return CACHE.krs[k];const j=await krGet(`/api/kr/search?m=${m}&q=${encodeURIComponent(q)}`);CACHE.krs[k]=j.items||[];saveSoon();return CACHE.krs[k];}
+async function krView(code){CACHE.krv=CACHE.krv||{};if(CACHE.krv[code])return CACHE.krv[code];const j=await krGet('/api/kr/view?code='+code);CACHE.krv[code]=j;saveSoon();return j;}
+async function krOpenWord(q,code){const K=S.kr;if(!K)return;K.loading=true;K.err='';K.view=null;K.list=null;K.title=q;renderOv();
+ try{if(code){K.view=await krView(code);}
+  else{let items=await krSearch(q,'exact');if(!items.length){const st=krStem(q);if(st&&st!==q){items=await krSearch(st,'start');K.guess=st;}}
+   const general=items.filter(x=>!x.type||x.type==='일반어'),use=general.length?general:items;
+   const codes=[...new Set(use.map(x=>x.code))];
+   if(codes.length===1)K.view=await krView(codes[0]);else K.list=use.slice(0,20);}
+ }catch(e){K.err=String(e.message||e);}
+ K.loading=false;if(S.kr===K){renderOv();if(K.view)krPreview(K);}}
+async function krPreview(K){const rels=krRels(K.view).filter(x=>x.code).slice(0,6);for(const x of rels){if(S.kr!==K)return;try{const v=await krView(x.code);x.pv=(v.senses[0]||{}).def||'';}catch(e){}}if(S.kr===K)renderOv();}
+function krRels(v){if(!v)return[];if(v._rels)return v._rels;const seen=new Set(),out=[];v.senses.forEach(se=>se.rel.forEach(x=>{const k=x.type+'|'+x.word;if(seen.has(k))return;seen.add(k);out.push({...x});}));
+ const ord=['비슷한말','반대말','상위어','하위어'];out.sort((a,b)=>((ord.indexOf(a.type)+1)||9)-((ord.indexOf(b.type)+1)||9));v._rels=out;return out;}
+function vKrSheet(){const K=S.kr;if(!K)return'';const v=K.view,sel=K.sel,b=sel&&book(sel.bId);
+ const back=K.stack.length?`<button class=lnk data-a=krBack style="margin:0 0 6px">‹ ${esc(K.stack[K.stack.length-1].title)}</button>`:'';
+ const head=v?krWord(v.word):K.title;
+ let h=`<div class="scrim" data-a=closeOv></div><div class="sheet full krs"><div class=hdl></div>${back}<div class=shh><div class=hw>${esc(head)}</div>${v&&v.pron?`<span class=ipa>[${esc(v.pron)}]</span>`:''}${v&&v.origin?`<span class=ipa>${esc(v.origin)}</span>`:''}</div>`;
+ if(sel&&v)h+=`<div class=krctx>내 문장의 <b>${esc(sel.text)}</b> 자리 <button class=krput data-a=krPut>이 말로 바꾸기</button></div>`;
+ if(K.loading)h+='<div class=oload><span class=spin></span>우리말샘에서 찾는 중</div>';
+ else if(K.err)h+=`<div class=mut>${API.kr?'우리말샘에서 못 가져왔어 · '+esc(K.err.slice(0,80)):'우리말샘 키 연결 전이야'}</div>`;
+ else if(K.list){h+=`<div class=sl>${K.guess?`‘${esc(K.guess)}’로 시작하는 말`:'어떤 말을 찾았어?'}</div>`+(K.list.length?K.list.map(x=>`<button class=krrow data-a=krGo data-c=${x.code} data-w="${esc(krWord(x.word))}"><b>${esc(krWord(x.word))}</b>${x.pos?` <span class=kpos>${esc(x.pos)}</span>`:''}${x.type&&x.type!=='일반어'?` <span class=kpos>${esc(x.type)}</span>`:''}<div>${esc(x.def)}</div></button>`).join(''):'<div class=mut>우리말샘에 없는 말이야.</div>');}
+ else if(v){h+='<div class=sec><div class=sl>뜻</div>'+v.senses.map((se,i)=>`<div class=sv><div class=ko2b>${v.senses.length>1?(i+1)+'. ':''}${se.pos?`<span class=kpos>${esc(se.pos)}</span> `:''}${se.type&&se.type!=='일반어'?`<span class=kpos>${esc(se.type)}</span> `:''}${esc(se.def)}</div>${se.ex.map(e=>`<div class=aex>${esc(e)}</div>`).join('')}</div>`).join('')+'</div>';
+  const rels=krRels(v);if(rels.length){const groups={};rels.forEach(x=>{(groups[x.type||'관련어']=groups[x.type||'관련어']||[]).push(x);});
+   h+=Object.entries(groups).map(([t,xs])=>`<div class=sec><div class=sl>${esc(t)}</div><div class=krcs>${xs.map(x=>`<button class=krc data-a=krGo data-c=${x.code||''} data-w="${esc(krWord(x.word))}"><b>${esc(krWord(x.word))}</b>${x.pv?`<span>${esc(x.pv)}</span>`:''}</button>`).join('')}</div></div>`).join('');}
+  else h+='<div class=mut style="margin-top:10px">우리말샘에 이어진 비슷한말·반대말이 없어.</div>';}
+ h+='<div class=krsrc>출처 · 국립국어원 우리말샘 (CC BY-SA 2.0 KR)</div></div>';return h;}
 function onSel(){if(S.cs||S.route.n!=='read'||S.edit||S.ov==='wpop'||S.ov==='sheet')return;const rb=$('#rb'),sel=getSelection();
  if(!sel.rangeCount||sel.isCollapsed){if(S.ov==='bubble'&&!S.bubPress){S.ov=null;renderOv();}return;}
  const r=sel.getRangeAt(0);if(!rb||!rb.contains(r.commonAncestorContainer))return;const a=wOf(r.startContainer,false,r.startOffset),z=wOf(r.endContainer,true,r.endOffset);if(a==null||z==null||z<a)return;
@@ -630,6 +676,13 @@ const A={
    chs.forEach((c,k)=>addParas(b,k+1,c.sub,c.paras));F.gloading=null;saveSoon();S.hist=[];go({n:'book',b:b.id,lang:'en'});S.hist=[{n:'shelf'}];
    toast(cut?`앞부분 ${chs.length}챕터까지 불러왔어 (긴 책이라 나눠 담았어)`:`${chs.length}챕터 불러왔어`);}
   catch(e){F.gloading=null;render();toast('불러오기 실패 · '+String(e.message||e).slice(0,50));}},
+ krOpen:()=>{const s=S.krSel;if(!s)return;S.krPress=false;S.kr={sel:s,stack:[],title:s.text};S.ov='krsheet';getSelection().removeAllRanges();krOpenWord(s.text);},
+ krGo:t=>{const K=S.kr;if(!K)return;K.stack.push({title:K.view?krWord(K.view.word):K.title,view:K.view,list:K.list,guess:K.guess});K.guess=null;krOpenWord(t.dataset.w,t.dataset.c||'');const sc=OV.querySelector('.sheet');if(sc)sc.scrollTop=0;},
+ krBack:()=>{const K=S.kr;if(!K||!K.stack.length)return;const p=K.stack.pop();K.view=p.view;K.list=p.list;K.title=p.title;K.guess=p.guess;K.err='';renderOv();},
+ krPut:()=>{const K=S.kr,s=K&&K.sel;if(!s||!K.view)return;const b=book(s.bId),t=b.ko[s.sid]||'',w=krWord(K.view.word);
+  if(t.substr(s.pre,s.len)!==s.text){toast('문장이 바뀌어서 못 바꿨어');return;}
+  b.ko[s.sid]=t.slice(0,s.pre)+w+t.slice(s.pre+s.len);saveSoon();closeOv(true);
+  if(S.route.n==='omWork'){setEd(b,s.sid);}else render();toast(/다$/.test(w)?'바꿨어 · 끝말(어미)은 맞춰 줘':'바꿨어');},
  toSheet:()=>{S.shH=null;S.ov='sheet';renderOv();},
  toCard:t=>{const id=t.dataset.c;closeOv(true);go({n:'card',c:id});},
  closeOv:()=>closeOv(),closeOvR:()=>{closeOv(true);render();},
@@ -669,7 +722,7 @@ PH.addEventListener('input',e=>{const t=e.target;
  if(t.dataset.f){F[t.dataset.f]=t.value;if(t.dataset.f==='title'&&$('#cvt'))$('#cvt').textContent=t.value||'제목을 입력하세요';}
  if(t.dataset.g){const b=book(S.route.b),ko=S.route.lang==='ko';(ko?b.my:b)[t.dataset.g]=t.value;$('#dprev').innerHTML=ko?myCover(b):coverHTML(b);}
  if(t.classList.contains('umemo'))book(t.dataset.b).notes[t.dataset.sid]=t.value;});
-OV.addEventListener('pointerdown',e=>{if(e.target.closest('.bub'))S.bubPress=true;
+OV.addEventListener('pointerdown',e=>{if(e.target.closest('.bub'))S.bubPress=true;if(e.target.closest('.krbub'))S.krPress=true;
  if(e.target.closest('.star')){S.lpT=setTimeout(()=>{S.lp=true;saveCard(S.sheet,true);renderOv();toast('선택한 그대로 새 카드로 저장했어');},550);}});
 OV.addEventListener('pointerup',()=>clearTimeout(S.lpT));
 const readImg=(f,cb)=>{const r=new FileReader();r.onload=()=>cb(r.result);r.readAsDataURL(f);};
