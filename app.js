@@ -733,7 +733,7 @@ function refreshOm(b){const ko=$('#ko'),en=$('#en'),st=ko.scrollTop;ko.innerHTML
 
 function after(r,b){
  if((r.n==='read'&&!S.edit)||r.n==='kr'){const rb=$('#rb');
-  if(r.hl){const el=rb.querySelector(`.s[data-sid="${r.hl}"]`);if(el)el.classList.add('omhl');}if(r.top){delete r.top;rb.scrollTop=0;}else if(keep!=null)restoreAnchor(rb,keep);else if(r.sc){jump(b,r.sc);delete r.sc;}else{const sid=r.sid||b.pos;if(sid)scrollToSid(rb,sid,r.fl?0.3:0.1);delete r.sid;if(r.fl){const[f,t]=r.fl;delete r.fl;setTimeout(()=>flashRange(rb,f,t),60);}}
+  if(r.top){delete r.top;const hs=r.hl;delete r.hl;rb.scrollTop=0;if(hs)scrollToSid(rb,hs,0.15);}else if(keep!=null)restoreAnchor(rb,keep);else if(r.sc){jump(b,r.sc);delete r.sc;}else{const sid=r.sid||b.pos;if(sid)scrollToSid(rb,sid,r.fl?0.3:0.1);delete r.sid;if(r.fl){const[f,t]=r.fl;delete r.fl;setTimeout(()=>flashRange(rb,f,t),60);}}
   trackPos(b);let csR;rb.addEventListener('scroll',()=>{trackPos(b);if(S.cs&&!csR)csR=requestAnimationFrame(()=>{csR=0;if(S.cs)csPlace();});});bindThumb(rb);
   if(r.n==='read'){bindMemo(b);
    rb.addEventListener('click',e=>{const w=e.target.closest('.w'),now=Date.now();
