@@ -30,7 +30,8 @@ async function openai(env, messages, asJson) {
     if (asJson && !g) body.response_format = { type: 'json_object' };
     const r = await fetch(endpoint, { method: 'POST', headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (r.ok) { const j = await r.json(); return j.choices?.[0]?.message?.content || ''; }
-    last = (g ? 'gemini ' : 'openai ') + r.status + ' ' + (await r.text()).slice(0, 160);
+    const why = (g ? 'gemini ' : 'openai ') + model + ' ' + r.status + ' ' + (await r.text()).replace(/\s+/g, ' ').slice(0, 120);
+    last = last ? last + ' | ' + why : why;
     // 모델 없음(404/400) · 붐빔(503) · 잠깐 한도(429) · 서버 오류면 다음 모델로
     if (![400, 404, 429, 500, 503].includes(r.status)) break;
     await new Promise(res => setTimeout(res, 300));
@@ -165,7 +166,7 @@ export default {
         return json({ title: b.title, author: (b.authors || []).map(x => x.name.split(', ').reverse().join(' ')).join(', '), img: f['image/jpeg'] || '', text });
       }
 
-      if (url.pathname === '/api/kr/search' || url.pathname === '/api/kr/view' || url.pathname === '/api/kr/raw') {
+      if (url.pathname === '/api/kr/search' || url.pathname === '/api/kr/view') {
         // 우리말샘 (국립국어원, CC BY-SA 2.0 KR)
         if (!env.URIMAL_KEY) return json({ error: 'no key' }, 503);
         const arr = x => Array.isArray(x) ? x : (x == null ? [] : [x]);
@@ -173,23 +174,16 @@ export default {
         const base = 'https://opendict.korean.go.kr/api/';
         if (url.pathname === '/api/kr/search') {
           const q = (url.searchParams.get('q') || '').trim().slice(0, 40);
-          const method = ['exact', 'start', 'include'].includes(url.searchParams.get('m')) ? url.searchParams.get('m') : 'exact';
+          const method = ['exact', 'start', 'end', 'include'].includes(url.searchParams.get('m')) ? url.searchParams.get('m') : 'exact';
           const target = url.searchParams.get('t') === 'def' ? 9 : 1;
           if (!q) return json({ items: [] });
-          const r = await fetch(`${base}search?key=${env.URIMAL_KEY}&req_type=json&part=word&advanced=y&target=${target}&method=${method}&num=50&q=${encodeURIComponent(q)}`);
+          const r = await fetch(`${base}search?key=${env.URIMAL_KEY}&req_type=json&part=word&advanced=y&target=${target}&method=${method}&num=100&q=${encodeURIComponent(q)}`);
           const txt = await r.text();
           let j; try { j = JSON.parse(txt); } catch (e) { return json({ error: 'urimal ' + r.status + ' ' + txt.slice(0, 120) }, 502); }
           if (j.error) return json({ error: 'urimal ' + (j.error.error_code || '') + ' ' + (j.error.message || '') }, 502);
           const items = [];
-          arr(j.channel && j.channel.item).forEach(it => arr(it.sense).forEach(se => items.push({ word: clean(it.word), sup: it.sup_no || '', code: se.target_code, pos: se.pos || '', def: clean(se.definition), type: se.type || '' })));
+          arr(j.channel && j.channel.item).forEach(it => arr(it.sense).forEach(se => items.push({ word: clean(it.word), origin: clean(se.origin), code: se.target_code, pos: se.pos || '', def: clean(se.definition), type: se.type || '' })));
           return json({ items });
-        }
-        if (url.pathname === '/api/kr/raw') {
-          // 점검용: 우리말샘 원본 응답 그대로 (키는 지움)
-          const c = (url.searchParams.get('code') || '').replace(/\D/g, ''), q = url.searchParams.get('q') || '', m = url.searchParams.get('m') || 'exact';
-          const u = c ? `${base}view?key=${env.URIMAL_KEY}&req_type=json&method=target_code&q=${c}` : `${base}search?key=${env.URIMAL_KEY}&req_type=json&part=word&advanced=y&method=${m}&num=10&q=${encodeURIComponent(q)}`;
-          const r = await fetch(u);
-          return new Response((await r.text()).split(env.URIMAL_KEY).join('KEY'), { status: r.status, headers: { 'content-type': 'application/json; charset=utf-8' } });
         }
         const code = (url.searchParams.get('code') || '').replace(/\D/g, '');
         if (!code) return json({ error: 'bad code' }, 400);
@@ -198,14 +192,17 @@ export default {
         let j; try { j = JSON.parse(txt); } catch (e) { return json({ error: 'urimal ' + r.status + ' ' + txt.slice(0, 120) }, 502); }
         if (j.error) return json({ error: 'urimal ' + (j.error.error_code || '') + ' ' + (j.error.message || '') }, 502);
         const it = arr(j.channel && j.channel.item)[0] || {};
-        const wi = arr(it.word_info)[0] || {};
-        const senses = arr(it.sense_info).map(se => ({
-          no: se.sense_no, pos: se.pos || '', type: se.type || '', def: clean(se.definition),
+        // 우리말샘은 wordInfo / senseInfo (예전 이름 word_info / sense_info도 받아 줌)
+        const wi = arr(it.wordInfo || it.word_info)[0] || {};
+        const pr = arr(wi.pronunciation_info).map(x => typeof x === 'string' ? x : x && x.pronunciation).filter(Boolean)[0] || '';
+        const origin = arr(wi.original_language_info).map(x => typeof x === 'string' ? x : x && x.original_language).filter(Boolean).join('');
+        const senses = arr(it.senseInfo || it.sense_info).map(se => ({
+          no: se.sense_no, pos: se.pos || '', type: se.type || '', def: clean(se.definition || se.definition_original),
           // 출전이 있는 용례는 원저작자 권리라 빼고, 출전 없는 용례만
-          ex: arr(se.example_info).filter(e => !e.source).map(e => clean(e.example)).filter(Boolean).slice(0, 2),
-          rel: arr(se.relation_info).map(x => ({ word: clean(x.word), type: x.type || '', code: x.link_target_code || '' })).filter(x => x.word),
+          ex: arr(se.example_info).filter(e => !e.source).map(e => clean(String(e.example || '').replace(/[{}]/g, ''))).filter(Boolean).slice(0, 2),
+          rel: arr(se.relation_info).map(x => ({ word: clean(x.word).replace(/\d+$/, ''), type: x.type || '', code: x.link_target_code || ((String(x.link || '').match(/sense_no=(\d+)/) || [])[1] || '') })).filter(x => x.word),
         }));
-        return json({ code, word: clean(wi.word), pron: arr(wi.pronunciation_info).map(x => x.pronunciation).filter(Boolean)[0] || '', origin: arr(wi.original_language_info).map(x => x.original_language).join(''), senses });
+        return json({ code, group: String(it.group_code || ''), word: clean(wi.word), pron: pr, origin, senses });
       }
 
       if (url.pathname === '/api/books') {

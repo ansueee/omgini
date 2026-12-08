@@ -274,5 +274,3 @@ input,textarea{font:inherit;color:inherit}
 .kex{font-family:'Noto Serif KR',serif;font-style:normal}
 .ksyn button{font-family:'Noto Serif KR',serif}
 .syn .gl{font-size:11px;color:#9a958f;margin-right:2px}
-/* 한글 읽기에서 고치기 */
-.ked{outline:none;border-bottom:1px dashed rgba(127,127,127,.5);-webkit-user-select:text;user-select:text}

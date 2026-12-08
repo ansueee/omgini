@@ -76,9 +76,11 @@ async function dictFetch(word){const cd=CACHE.dict[word];if(cd===null||(cd&&cd.v
    for(const d of m.definitions)g.s.push({en:d.definition,ko:null,ex:d.example||'',syn:(d.synonyms||[]).filter((x,i,a)=>a.indexOf(x)===i&&x!==word).slice(0,5)});}
    pos.forEach(g=>{const own=new Set(g.s.flatMap(x=>x.syn));g.gs=g.gs.filter(x=>!own.has(x)).slice(0,8);});
   const au=j.flatMap(e=>e.phonetics||[]).map(p=>p.audio).filter(Boolean).sort((a,b)=>(/-us\./.test(b)?1:0)-(/-us\./.test(a)?1:0))[0]||'';const ent={ipa,pos,au,src:'api',v:2};CACHE.dict[word]=ent;saveSoon();return ent;}catch(e){return DICT[word]||undefined;}}
-async function resolveEntry(sh){if(sh.entry)return;const ws=sh.key.split(' ');
- const tries=sh.to>sh.from?[sh.key,...candidates(ws[0]).slice(1).map(c=>[c,...ws.slice(1)].join(' '))]:candidates(sh.key);
- for(const w of tries.slice(0,6)){const e=await dictFetch(w);if(e){sh.entry=e;sh.lem=w;return;}if(e===undefined){sh.offline=true;return;}}sh.lem=sh.key;}
+async function resolveEntry(sh){if(sh.entry)return;const ws=sh.key.split(' ').filter(Boolean);
+ const tries=ws.length>1?[sh.key,...candidates(ws[0]).slice(1).map(c=>[c,...ws.slice(1)].join(' '))]:candidates(sh.key);
+ for(const w of tries.slice(0,6)){const e=await dictFetch(w);if(e){sh.entry=e;sh.lem=w;return;}if(e===undefined){sh.offline=true;return;}}
+ if(ws.length>1)for(const w of candidates(ws[0]).slice(0,4)){const e=await dictFetch(w);if(e){sh.entry=e;sh.lem=w;sh.head=true;return;}if(e===undefined){sh.offline=true;return;}}
+ sh.lem=sh.key;}
 const pendingTr=new Set();
 async function translate(texts){const need=texts.filter(t=>t&&!DEEPL[t]&&!(t in CACHE.tr)&&!pendingTr.has(t));
  if(need.length&&API.deepl){need.forEach(t=>pendingTr.add(t));try{const r=await fetch('/api/translate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({texts:need})});if(r.ok){const j=await r.json();need.forEach((t,i)=>CACHE.tr[t]=j.translations[i]);saveSoon();}}catch(e){}need.forEach(t=>pendingTr.delete(t));}
@@ -185,7 +187,7 @@ seedScrap(b2,'3.0.2','and');seedScrap(b3,'2.1.1','the');b3.notes['2.1.1']='too ~
 // ---------- 라우팅 ----------
 function tabOf(r){if(r.n==='book')return r.lang==='ko'?'om':'yeom';return({shelf:'yeom',add:'yeom',cap:'yeom',manual:'yeom',read:'yeom',omShelf:'om',omWork:'om',kr:'om',amShelf:'am',amBook:'am',card:'am',allSc:'am'})[r.n];}
 const rootOf=t=>({n:t==='yeom'?'shelf':t==='om'?'omShelf':'amShelf'});
-function reset(){S.edit=false;S.koEdit=false;S.memo=false;S.ed=null;closeOv(true);}
+function reset(){S.edit=false;S.memo=false;S.ed=null;closeOv(true);}
 function go(r){S.hist.push(S.route);S.route=r;reset();render();}
 function back(){S.route=S.hist.pop()||rootOf(S.tab);reset();render();}
 function tabs(){return`<div class=tabs>${[['yeom','엶'],['om','옮'],['am','앎']].map(([k,l])=>`<button class="${S.tab===k?'on':''}" data-a=tab data-t=${k}>${l}</button>`).join('')}</div>`;}
@@ -254,8 +256,8 @@ function vMan(){return`${SB}<div class=hd><button class=ib data-a=back>‹</butt
 // ---------- 읽기 공통 ----------
 function postsHTML(b){const ss=[...b.scraps].sort((a,c)=>a.from-c.from);return`<div class=posts>${ss.map((sc,i)=>{const w=Math.round(Math.max(22,Math.min(64,16+sc.text.length*.9))),h=30+((sc.from*7+sc.to*3)%10);const ml=i&&ss[i-1].ch===sc.ch?0:i?12:0;return`<button class=bm style="width:${w}px;height:${h}px;background:${sc.color};margin-left:${ml}px" data-a=jump data-sc=${sc.id} title="${esc(sc.text)}"></button>`;}).join('')||'<span class=pnone>드래그해서 스크랩하면 여기 책갈피가 붙어</span>'}</div>`;}
 function hdr(b,mode){const t=mode==='om'?(b.my.title||b.title)+' · 옮기는 중':mode==='ko'?(b.my.title||b.title)+' · 한글':b.title;
- const right=S.edit?'<button class=done data-a=editSave>완료</button>':mode==='yeom'?`<button class="hmemo ${S.memo?'on':''}" data-a=memo>memo</button><button class=ib data-a=rmenu>⋯</button>`:mode==='ko'?(S.koEdit?'<button class=done data-a=koEditDone>완료</button>':'<button class=ib data-a=kmenu>⋯</button>'):'';
- return`<div class=hd2>${S.edit||(S.koEdit&&mode==='ko')?'<span style="width:10px"></span>':'<button class=ib data-a=back>‹</button>'}<div class=tt>${esc(t)} · <span id=hch>#${curCh(b)}</span></div>${right}</div>`;}
+ const right=S.edit?'<button class=done data-a=editSave>완료</button>':mode==='yeom'?`<button class="hmemo ${S.memo?'on':''}" data-a=memo>memo</button><button class=ib data-a=rmenu>⋯</button>`:mode==='ko'?'<button class=ib data-a=bgMenu>⋯</button>':'';
+ return`<div class=hd2>${S.edit?'<span style="width:10px"></span>':'<button class=ib data-a=back>‹</button>'}<div class=tt>${esc(t)} · <span id=hch>#${curCh(b)}</span></div>${right}</div>`;}
 function barHTML(b,mode){return`<div class=bar><div class=brow><span class=pidx style="text-align:left"></span><div class=mode>${[['yeom','EN'],['om','옮'],['ko','한']].map(([k,l])=>`<button class="${mode===k?'on':''}" data-a=mode data-m=${k}>${l}</button>`).join('')}</div><span class=pidx id=pidx></span></div></div>`;}
 function tokEN(b,i){const sc=b.scraps.find(x=>x.from===i),u=useAt(b,i);
  return`<span class="w${u?' ul':''}" data-i=${i}${u?` data-a=upop data-c=${u.c.id} data-k=${u.k}`:''}>${sc?`<i class=sq style="background:${sc.color}"></i>`:''}${esc(b.toks[i].w)}</span>`;}
@@ -288,7 +290,7 @@ function vOm(b){const ing=!!S.ed;
  ${ing?`<button class="edsrch${COARSE?'':' k'}" data-a=kpOpen aria-label="사전 찾기"><svg width=18 height=18 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round><circle cx=11 cy=11 r=6.5 /><path d="m16 16 4.5 4.5"/></svg></button><button class="edfab${COARSE?'':' k'}" data-a=edDone>완료</button>${COARSE?'':kbdHTML()}`:barHTML(b,'om')}`;}
 
 // ---------- 한글 읽기 (내가 옮긴 책) ----------
-function vKr(b){let h='';b.chs.forEach(ch=>{if(!b.sents.some(s=>s.ch===ch.n&&kt(b,s.sid)))return;h+=`<div class=chm>${esc(chLabel(ch))}</div>`;let pi=-1,open=false;b.sents.filter(s=>s.ch===ch.n).forEach(s=>{if(s.pi!==pi||b.brk[s.sid]){if(open)h+='</p>';h+='<p class=pg>';open=true;pi=s.pi;}const t=kt(b,s.sid);h+=`<span class=s data-sid="${s.sid}">${t?scrapSq(b,s.sid)+(S.koEdit?`<span class=ked contenteditable=true spellcheck=false autocorrect=off data-sid="${s.sid}">${esc(b.ko[s.sid])}</span>`:esc(b.ko[s.sid])):'<span class=todo>…</span>'}</span> `;});if(open)h+='</p>';});
+function vKr(b){let h='';b.chs.forEach(ch=>{if(!b.sents.some(s=>s.ch===ch.n&&kt(b,s.sid)))return;h+=`<div class=chm>${esc(chLabel(ch))}</div>`;let pi=-1,open=false;b.sents.filter(s=>s.ch===ch.n).forEach(s=>{if(s.pi!==pi||b.brk[s.sid]){if(open)h+='</p>';h+='<p class=pg>';open=true;pi=s.pi;}const t=kt(b,s.sid);h+=`<span class=s data-sid="${s.sid}">${t?scrapSq(b,s.sid)+esc(b.ko[s.sid]):'<span class=todo>…</span>'}</span> `;});if(open)h+='</p>';});
  const fg=isDark(b.my.bg)?'#eee':INK;
  return`<div style="position:absolute;inset:0;background:${b.my.bg};color:${fg};display:flex;flex-direction:column">${SB}${hdr(b,'ko')}${postsHTML(b)}<div class=rw><div class="rd kr" id=rb>${h}<div style=height:120px></div></div><div class=sth id=sth></div></div><div style="background:${b.my.bg}">${barHTML(b,'ko').replace('class=bar','class=bar style="background:transparent"')}</div></div>`;}
 
@@ -402,13 +404,13 @@ function openPop(bId,f,t,rc){S.shH=null;const sh=Object.assign({bId,size:'small'
 function liftText(){const p=OV.querySelector('.wpop'),rb=$('#rb')||$('#en'),rc=S.popRc;if(!p||!rb||!rc)return;const top=p.getBoundingClientRect().top,d=rc.bottom-(top-24);if(d>0){rb.scrollTop+=d;S.popRc={...rc,top:rc.top-d,bottom:rc.bottom-d};}}
 function vPop(){const sh=S.sheet,b=book(sh.bId),e=sh.entry,c=savedCard(sh),note=(b.notes[sh.sid]||'').trim();
  return`<div class="scrim clear" data-a=closeOv></div><div class=wpop${S.shH?` style="height:${S.shH}px;max-height:none"`:''}><div class=hdl></div><div class=shh><div class=hw>${esc(sh.raw)}</div><span class=shr><button class=spk data-a=say aria-label="발음 듣기"><svg width=18 height=18 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button><button class="star ${c?'on':''}" data-a=save>${c?'★':'☆'}</button></span></div>
- ${e&&sh.lem!==sh.key?`<div class=lem>원형 <b>${esc(sh.lem)}</b> · /${e.ipa}/ · ${e.pos[0].p}</div>`:''}
+ ${e&&sh.lem!==sh.key?`<div class=lem>${sh.head?`‘${esc(sh.key)}’는 사전에 없어서 <b>${esc(sh.lem)}</b> 뜻을 보여 줘`:`원형 <b>${esc(sh.lem)}</b>`} · /${e.ipa}/ · ${e.pos[0].p}</div>`:''}
  ${sh.loading?'<div class=mut style="margin-top:10px">사전 찾는 중…</div>':e?`<div class=sn>${senses(e).slice(0,3).map((k,i)=>`<span><b>${i+1}</b>${esc(k.length>60?k.slice(0,58)+'…':k)}</span>`).join('')}</div>`:`${sh.offline?'<div class=mut style="margin-top:8px">사전에 연결할 수 없어 · 인터넷 확인</div>':''}<div class=dl><i>DeepL</i>${esc(gloss(sh))}</div>`}
  ${note?`<div class=pnote>${esc(note)}</div>`:''}
  <div class=pact><button data-a=toSheet>사전 ⌃</button></div></div>`;}
 function vSheet(){const sh=S.sheet,b=book(sh.bId),e=sh.entry,s=sentOf(b,sh.sid),c=savedCard(sh);
  let h=`<div class="scrim" data-a=closeOv></div><div class="sheet full"${S.shH?` style="height:${S.shH}px;max-height:none"`:''}><div class=hdl></div>${sh.via?`<button class=lnk data-a=synBack style="margin:0 0 6px">‹ ${esc((S.shStack||[]).length?S.shStack[S.shStack.length-1].raw:sh.via)}</button><div class=mut style="margin-bottom:4px">유의어 · 원래 문장의 ${esc(sh.via)} 대신</div>`:''}<div class=shh><div class=hw>${esc(sh.raw)}</div><span class=shr><button class=spk data-a=say aria-label="발음 듣기"><svg width=18 height=18 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button><button class="star ${c?'on':''}" data-a=save>${c?'★':'☆'}</button></span></div>`;
- if(e&&sh.lem!==sh.key)h+=`<div class=lem>원형 <b>${esc(sh.lem)}</b> · /${e.ipa}/ · ${e.pos[0].p}</div>`;
+ if(e&&sh.lem!==sh.key)h+=`<div class=lem>${sh.head?`‘${esc(sh.key)}’는 사전에 없어서 <b>${esc(sh.lem)}</b> 뜻을 보여 줘`:`원형 <b>${esc(sh.lem)}</b>`} · /${e.ipa}/ · ${e.pos[0].p}</div>`;
  h+=`<div class=dl><i>DeepL</i>${esc(gloss(sh))}</div><div class=sec><div class=sl>문장 · #${s.ch}</div><div class=se>${sentBold(b,s,sh.from,sh.to)}</div><div class=dl><i>DeepL</i>${esc(deeplOf(s.text))}</div>${kt(b,s.sid)?`<div class=dl><i class=mine>내 번역</i>${esc(b.ko[s.sid])}</div>`:''}`;
  h+=(sh.ai?`<div class=aibox><b>✦ AI 해석</b><br>${esc(sh.aiText||'만드는 중…')}</div>`:'<button class=ai data-a=ai>✦ AI 해석 보기</button>')+'</div>';
  h+='<div class=sec><div class=sl>사전 · 모든 뜻</div>'+(sh.loading?'<div class=mut>사전 찾는 중…</div>':dictHTML(e,'사전에 없는 표현이야. 위 DeepL 줄을 참고해.'))+'</div>';
@@ -431,7 +433,6 @@ function renderOv(){const r=S.route,b=r.b?book(r.b):null;let h='';
   ${ko?`<div class=fl>한글 제목</div><input class=in data-g=title value="${esc(b.my.title)}" placeholder="내 책 제목"><div class=fl>옮긴이</div><input class=in data-g=tr value="${esc(b.my.tr)}">`:`<div class=fl>제목</div><input class=in data-g=title value="${esc(b.title)}"><div class=fl>저자</div><input class=in data-g=author value="${esc(b.author)}"><div class=fl>출판사</div><input class=in data-g=pub value="${esc(b.pub)}">`}
   <button class=cta data-a=closeOvR>완료</button></div>`;}
  else if(S.ov==='kpanel')h=vKpan();
- else if(S.ov==='kmenu')h=`<div class="scrim clear" data-a=closeOv></div><div class=menu style="top:100px;right:14px"><button data-a=koEdit>한글 고치기</button><div class=mnote>읽다가 바로 문장을 고쳐</div><button data-a=bgMenu>내지 배경 색</button><div class=mnote>한글판 종이 색</div></div>`;
  else if(S.ov==='krsheet')h=vKrSheet();
  else if(S.ov==='delc'){const nc=S.cards.filter(c=>c.bookId===b.id).length,ns=b.scraps.length,nm=Object.values(b.notes).filter(x=>(x||'').trim()).length;
   h=`<div class=scrim data-a=closeOvR></div><div class=dlg><div class=dtitle>‘${esc(b.title)}’을 삭제할까?</div><div class=fnote>원서와 한글판, 단어 ${nc}개 · 스크랩 ${ns}개 · 메모 ${nm}개가 함께 지워지고 되돌릴 수 없어.</div><div class=dbtn><button data-a=delNo>취소</button><button class=dred data-a=delYes>삭제</button></div></div>`;}
@@ -537,6 +538,7 @@ function krSearch(q,m){const k=m+'|'+q;if(!KRC.s[k])KRC.s[k]=krGet(`/api/kr/sear
 function krView(code){if(!KRC.v[code])KRC.v[code]=krGet('/api/kr/view?code='+code).catch(e=>{delete KRC.v[code];throw e;});return KRC.v[code];}
 // 낱말 하나를 영어 사전처럼 묶기: 동음이의어 → 품사 → 번호 매긴 뜻 + 비슷한말
 async function krEntry(q){q=String(q||'').trim();if(KRC.e[q])return KRC.e[q];
+ if(/[?*]/.test(q))return KRC.e[q]=await krPattern(q);
  let items=await krSearch(q,'exact'),guess=null;
  if(!items.length){const st=krStem(q);if(st&&st!==q){guess=st;items=await krSearch(st,'exact');if(!items.length)items=await krSearch(st,'start');}}
  const gen=items.filter(x=>!x.type||x.type==='일반어'),use=gen.length?gen:items;
@@ -549,15 +551,23 @@ async function krEntry(q){q=String(q||'').trim();if(KRC.e[q])return KRC.e[q];
  const senses=[],seen=new Set();let pron='';
  codes.forEach((c,i)=>{const v=vs[i],base=mine.filter(x=>x.code===c);if(v&&v.pron&&!pron)pron=v.pron;
   const list=v&&v.senses&&v.senses.length?v.senses.map(se=>({pos:se.pos||base[0].pos,def:se.def,ex:se.ex||[],rel:se.rel||[]})):base.map(x=>({pos:x.pos,def:x.def,ex:[],rel:[]}));
-  const origin=v&&v.origin||'',hom=(base[0].sup||'')+'|'+origin;
+  const origin=v&&v.origin||base[0].origin||'',hom=v&&v.group||origin;
   list.forEach(x=>{if(!x.def||seen.has(x.def))return;seen.add(x.def);senses.push({...x,origin,hom});});});
  const E={q,guess,word:pick,pron,senses};KRC.e[q]=E;return E;}
-function krRelHTML(rel,sa){if(!rel||!rel.length)return'';const g={};rel.forEach(x=>{const w=krWord(x.word),t=x.type||'관련어';g[t]=g[t]||[];if(w&&!g[t].includes(w))g[t].push(w);});
- const ord=['비슷한말','반대말','상위어','하위어'];
+const KR_HIDE=['방언','옛말'];
+// ? = 글자 하나, * = 글자 여러 개 (우리말샘 찾기 도우미처럼)
+async function krPattern(q){const lit=q.split(/[?*]+/).filter(Boolean);if(!lit.length)return{q,none:true};
+ const re=new RegExp('^'+q.replace(/[.+^${}()|[\]\\]/g,'\\$&').replace(/\?/g,'.').replace(/\*/g,'.*')+'$');
+ let m,qq;if(!/^[?*]/.test(q)){m='start';qq=lit[0];}else if(!/[?*]$/.test(q)){m='end';qq=lit[lit.length-1];}else{m='include';qq=[...lit].sort((a,b)=>b.length-a.length)[0];}
+ const items=(await krSearch(qq,m)).filter(x=>(!x.type||x.type==='일반어')&&re.test(krWord(x.word)));
+ const words=[...new Set(items.map(x=>krWord(x.word)))];if(!words.length)return{q,none:true};
+ return{q,pat:true,list:words.slice(0,40).map(w=>{const x=items.find(y=>krWord(y.word)===w);return{word:w,pos:x.pos,def:x.def};})};}
+function krRelHTML(rel,sa){if(!rel||!rel.length)return'';const g={};rel.forEach(x=>{if(KR_HIDE.includes(x.type))return;const w=krWord(x.word),t=x.type||'관련어';g[t]=g[t]||[];if(w&&!g[t].includes(w))g[t].push(w);});
+ const ord=['비슷한말','반대말','상위어','하위어','본말','준말'];
  return Object.keys(g).sort((a,b)=>((ord.indexOf(a)+1)||9)-((ord.indexOf(b)+1)||9)).map(t=>`<div class="syn ksyn">${t==='비슷한말'?'':`<span class=gl>${esc(t)}</span>`}${g[t].map(w=>`<button data-a=${sa} data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>`).join('');}
 function krEntryHTML(E,sa){if(!E)return'';
- if(E.none)return'<div class=mut>우리말샘에 없는 말이야.</div>';
- if(E.list)return`<div class=sl>${E.guess?`‘${esc(E.guess)}’로 시작하는 말`:'어떤 말을 찾았어?'}</div>`+E.list.map(x=>`<button class=krrow data-a=${sa} data-w="${esc(x.word)}"><b>${esc(x.word)}</b>${x.pos?` <span class=kpos>${esc(x.pos)}</span>`:''}<div>${esc(x.def)}</div></button>`).join('');
+ if(E.none)return`<div class=mut>${/[?*]/.test(E.q||'')?'맞는 말이 없어 · ?는 글자 하나, *는 글자 여러 개':'우리말샘에 없는 말이야.'}</div>`;
+ if(E.list)return`<div class=sl>${E.pat?`‘${esc(E.q)}’에 맞는 말 ${E.list.length}개`:E.guess?`‘${esc(E.guess)}’로 시작하는 말`:'어떤 말을 찾았어?'}</div>`+E.list.map(x=>`<button class=krrow data-a=${sa} data-w="${esc(x.word)}"><b>${esc(x.word)}</b>${x.pos?` <span class=kpos>${esc(x.pos)}</span>`:''}<div>${esc(x.def)}</div></button>`).join('');
  const homs=[];E.senses.forEach(x=>{let h=homs.find(y=>y.k===x.hom);if(!h){h={k:x.hom,origin:x.origin,pos:[]};homs.push(h);}let p=h.pos.find(y=>y.p===x.pos);if(!p){p={p:x.pos,s:[]};h.pos.push(p);}p.s.push(x);});
  return homs.map((h,hi)=>(homs.length>1?`<div class=khom>${esc(E.word)}<sup>${hi+1}</sup>${h.origin?` <span>${esc(h.origin)}</span>`:''}</div>`:'')
   +h.pos.map(p=>`<div class=ps>${esc(p.p||'뜻')}</div>`+p.s.map((x,i)=>`<div class=sv><div class=ko2><b class=kn>${i+1}</b>${esc(x.def)}</div>${x.ex.slice(0,1).map(t=>`<div class="aex kex">${esc(t)}</div>`).join('')}${krRelHTML(x.rel,sa)}</div>`).join('')).join('')).join('');}
@@ -568,7 +578,6 @@ function vKrSheet(){const K=S.kr;if(!K)return'';const E=K.E,sel=K.sel;
  const back=K.stack.length?`<button class=lnk data-a=krBack style="margin:0 0 6px">‹ ${esc(K.stack[K.stack.length-1].title)}</button>`:'';
  const ori=E&&E.senses&&E.senses.length&&new Set(E.senses.map(x=>x.hom)).size===1?[E.senses[0].origin].filter(Boolean):[];
  let h=`<div class="scrim" data-a=closeOv></div><div class="sheet full krs"><div class=hdl></div>${back}<div class=shh><div class=hw>${esc(E&&E.word||K.title)}</div>${E&&E.pron?`<span class=ipa>[${esc(E.pron)}]</span>`:''}${ori.length===1?`<span class=ipa>${esc(ori[0])}</span>`:''}</div>`;
- if(sel&&E&&E.word)h+=`<div class=krctx>내 문장의 <b>${esc(sel.text)}</b> 자리 <button class=krput data-a=krPut>이 말로 바꾸기</button></div>`;
  if(K.loading)h+='<div class=oload><span class=spin></span>우리말샘에서 찾는 중</div>';
  else if(K.err)h+=`<div class=mut>${API.kr?'우리말샘에서 못 가져왔어 · '+esc(K.err.slice(0,80)):'우리말샘 키 연결 전이야'}</div>`;
  else h+=krEntryHTML(E,'krGo');
@@ -594,10 +603,10 @@ function kpBody(){const P=S.kp;if(!P)return'';let h=P.stack.length?`<button clas
  if(P.loading)return h+'<div class=oload><span class=spin></span>찾는 중</div>';
  if(P.err)return h+`<div class=mut style="margin-top:8px">못 가져왔어 · ${esc(P.err.slice(0,80))}</div>`;
  if(P.en){const sh=P.sh,e=sh&&sh.entry;h+=`<div class=kpw><b>${esc(sh&&sh.lem||P.q)}</b>${e&&e.ipa?`<span class=ipa>/${esc(e.ipa)}/</span>`:''}</div>`;
-  return h+(sh&&sh.offline?'<div class=mut>사전에 연결할 수 없어 · 인터넷 확인</div>':dictHTML(e,'사전에 없는 말이야.','kpGo'));}
+  return h+(sh&&sh.head?`<div class=lem>‘${esc(sh.key)}’는 사전에 없어서 <b>${esc(sh.lem)}</b> 뜻을 보여 줘</div>`:'')+(sh&&sh.offline?'<div class=mut>사전에 연결할 수 없어 · 인터넷 확인</div>':dictHTML(e,'사전에 없는 말이야.','kpGo'));}
  const E=P.E;if(E&&E.word)h+=`<div class=kpw><b>${esc(E.word)}</b>${E.pron?`<span class=ipa>[${esc(E.pron)}]</span>`:''}</div>`;
  return h+krEntryHTML(E,'kpGo')+'<div class=krsrc>출처 · 국립국어원 우리말샘</div>';}
-function vKpan(){const P=S.kp;if(!P)return'';return`<div class="kpan${COARSE?'':' k'}"><div class=kph><input id=kpq class=kpin value="${esc(P.q||'')}" placeholder="찾을 말 (영어·한글)" enterkeyhint=search autocomplete=off autocapitalize=off spellcheck=false><button class=kpx data-a=kpClose aria-label="닫기">×</button></div><div class=kpb>${kpBody()}</div></div>`;}
+function vKpan(){const P=S.kp;if(!P)return'';return`<div class="kpan${COARSE?'':' k'}"><div class=kph><input id=kpq class=kpin value="${esc(P.q||'')}" placeholder="찾을 말 · 한글은 ? * 도 돼" enterkeyhint=search autocomplete=off autocapitalize=off spellcheck=false><button class=kpx data-a=kpClose aria-label="닫기">×</button></div><div class=kpb>${kpBody()}</div></div>`;}
 function kpRender(){const bd=OV.querySelector('.kpb');if(!bd||S.ov!=='kpanel'){renderOv();return;}bd.innerHTML=kpBody();const i=$('#kpq');if(i&&i.value!==S.kp.q)i.value=S.kp.q||'';}
 function onSel(){if(S.cs||S.route.n!=='read'||S.edit||S.ov==='wpop'||S.ov==='sheet')return;const rb=$('#rb'),sel=getSelection();
  if(!sel.rangeCount||sel.isCollapsed){if(S.ov==='bubble'&&!S.bubPress){S.ov=null;renderOv();}return;}
@@ -624,12 +633,9 @@ function after(r,b){
     if(S.ov==='bubble'){const sel=getSelection();if(S.cs||!sel.rangeCount||sel.isCollapsed)closeOv();return;}
     const sel=getSelection();if(S.memo&&!S.swiped&&(!sel.rangeCount||sel.isCollapsed)&&!e.target.closest('.ul')){const s=e.target.closest('.s');if(s)addMemo(b,s.dataset.sid);}});
    swipe(rb,dx=>{if(dx<0)toMode(b,'om');});}
-  else{swipe(rb,dx=>{if(S.koEdit)return;if(dx>0)toMode(b,'om');});
-   let lt={t:0,x:0,y:0};rb.addEventListener('click',e=>{if(S.koEdit||S.swiped)return;const now=Date.now();
-    if(now-lt.t<380&&Math.abs(e.clientX-lt.x)<30&&Math.abs(e.clientY-lt.y)<30){lt={t:0,x:0,y:0};krTap(e.clientX,e.clientY,b);return;}lt={t:now,x:e.clientX,y:e.clientY};});
-   rb.addEventListener('input',e=>{const k=e.target.closest&&e.target.closest('.ked');if(k)b.ko[k.dataset.sid]=k.textContent.replace(/\u00a0/g,' ');});
-   rb.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('.ked')&&e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();e.target.blur();}});
-   rb.addEventListener('paste',e=>{if(!(e.target.closest&&e.target.closest('.ked')))return;e.preventDefault();document.execCommand('insertText',false,(e.clipboardData||window.clipboardData).getData('text').replace(/\s+/g,' '));});}}
+  else{swipe(rb,dx=>{if(dx>0)toMode(b,'om');});
+   let lt={t:0,x:0,y:0};rb.addEventListener('click',e=>{if(S.swiped)return;const now=Date.now();
+    if(now-lt.t<380&&Math.abs(e.clientX-lt.x)<30&&Math.abs(e.clientY-lt.y)<30){lt={t:0,x:0,y:0};krTap(e.clientX,e.clientY,b);return;}lt={t:now,x:e.clientX,y:e.clientY};});}}
  if(r.n==='omWork'){const ko=$('#ko'),en=$('#en');
   if(S.ed){refreshOm(b);
    const val=()=>{const e=$('#edx');return e?e.textContent.replace(/ /g,' '):'';};
@@ -645,7 +651,7 @@ function after(r,b){
   swipe(en,dx=>toMode(b,dx>0?'yeom':'ko'));}
  
 }
-function toMode(b,m){closeOv(true);getSelection().removeAllRanges();S.memo=false;S.ed=null;S.edit=false;S.koEdit=false;S.route={n:m==='yeom'?'read':m==='om'?'omWork':'kr',b:b.id,sid:b.pos};render();}
+function toMode(b,m){closeOv(true);getSelection().removeAllRanges();S.memo=false;S.ed=null;S.edit=false;S.route={n:m==='yeom'?'read':m==='om'?'omWork':'kr',b:b.id,sid:b.pos};render();}
 
 // ---------- 액션 ----------
 const A={
@@ -717,13 +723,6 @@ const A={
  kpClose:()=>{S.kp=null;S.ov=null;renderOv();const ed=$('#edx');if(ed){try{ed.focus({preventScroll:true});if(S.kpRange&&ed.contains(S.kpRange.startContainer)){const g=getSelection();g.removeAllRanges();g.addRange(S.kpRange);}else caretEnd(ed);}catch(e){}}S.kpRange=null;},
  kpGo:t=>{const P=S.kp;if(!P)return;P.stack.push({q:P.q,en:P.en,E:P.E,sh:P.sh});kpLookup(t.dataset.w);const bd=OV.querySelector('.kpb');if(bd)bd.scrollTop=0;},
  kpBack:()=>{const P=S.kp;if(!P||!P.stack.length)return;Object.assign(P,P.stack.pop(),{err:'',loading:false});kpRender();},
- kmenu:()=>{S.ov='kmenu';renderOv();},
- koEdit:()=>{S.koEdit=true;closeOv(true);render();toast('고칠 문장을 눌러서 고쳐 · 다 하면 완료');},
- koEditDone:()=>{const b=book(S.route.b);SC.querySelectorAll('.ked').forEach(k=>{const v=k.textContent.replace(/\u00a0/g,' ').replace(/\s+/g,' ').trim();if(v)b.ko[k.dataset.sid]=v;else delete b.ko[k.dataset.sid];});S.koEdit=false;saveSoon();render();toast('한글을 고쳤어');},
- krPut:()=>{const K=S.kr,s=K&&K.sel;if(!s||!K.E||!K.E.word)return;const b=book(s.bId),t=b.ko[s.sid]||'',w=K.E.word;
-  if(t.substr(s.pre,s.len)!==s.text){toast('문장이 바뀌어서 못 바꿨어');return;}
-  b.ko[s.sid]=t.slice(0,s.pre)+w+t.slice(s.pre+s.len);saveSoon();closeOv(true);
-  if(S.route.n==='omWork'){setEd(b,s.sid);}else render();toast(/다$/.test(w)?'바꿨어 · 끝말(어미)은 맞춰 줘':'바꿨어');},
  toSheet:()=>{S.shH=null;S.ov='sheet';renderOv();},
  toCard:t=>{const id=t.dataset.c;closeOv(true);go({n:'card',c:id});},
  closeOv:()=>closeOv(),closeOvR:()=>{closeOv(true);render();},
