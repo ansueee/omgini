@@ -91,22 +91,11 @@ export default {
       }
 
       if (url.pathname === '/api/gsearch') {
-        // 고전 원서(프로젝트 구텐베르크) 검색 — Gutendex가 자주 멈춰서(503) 구텐베르크 본 사이트로 넘어가기
+        // 고전 원서(프로젝트 구텐베르크) 검색 — Gutendex는 거의 늘 멈춰 있어서(매번 6초 낭비) 빼고 구텐베르크 본 사이트로 바로
         const q = (url.searchParams.get('q') || '').trim().slice(0, 120);
         if (!q) return json({ items: [] });
         const why = [];
         const name = n => String(n || '').split(', ').reverse().join(' ');
-        // 1) Gutendex (6초 안에 답 없으면 포기)
-        try {
-          const r = await fetch('https://gutendex.com/books?languages=en&search=' + encodeURIComponent(q), { headers: { 'User-Agent': 'omgini (student project)' }, signal: AbortSignal.timeout(6000) });
-          if (r.ok) {
-            const j = await r.json();
-            const items = (j.results || []).filter(b => Object.keys(b.formats || {}).some(k => k.startsWith('text/plain'))).slice(0, 15)
-              .map(b => ({ id: b.id, title: b.title, author: (b.authors || []).map(a => name(a.name)).join(', '), img: (b.formats || {})['image/jpeg'] || '', dl: b.download_count || 0 }));
-            if (items.length) return json({ items, via: 'gutendex' });
-            why.push('gutendex 0');
-          } else why.push('gutendex ' + r.status);
-        } catch (e) { why.push('gutendex ' + (e.name === 'TimeoutError' ? '시간 초과' : e.message)); }
         // 2) 구텐베르크 본 사이트 검색 (OPDS 목록 → 안 되면 HTML 검색 결과)
         const GH = { 'User-Agent': 'Mozilla/5.0 (omgini student project)' };
         const cover = id => `https://www.gutenberg.org/cache/epub/${id}/pg${id}.cover.medium.jpg`;
@@ -146,13 +135,9 @@ export default {
         // 고전 원서 본문 가져오기 (구텐베르크 머리말·라이선스 잘라냄)
         const id = parseInt(url.searchParams.get('id') || '', 10);
         if (!id) return json({ error: 'bad id' }, 400);
-        // 책 정보 (실패해도 본문은 따로 시도)
-        let b = {}, f = {};
-        try { const m = await fetch('https://gutendex.com/books/' + id, { headers: { 'User-Agent': 'omgini (student project)' }, signal: AbortSignal.timeout(4000) }); if (m.ok) { b = await m.json(); f = b.formats || {}; } } catch (e) {}
-        const key = ['text/plain; charset=utf-8', 'text/plain; charset=us-ascii', 'text/plain'].find(k => f[k]) || Object.keys(f).find(k => k.startsWith('text/plain'));
-        // 본문: 구텐베르크 본 서버 → 미러 서버 순서로
-        const urls = [key && f[key].replace('http://', 'https://'), `https://www.gutenberg.org/cache/epub/${id}/pg${id}.txt`, `https://www.gutenberg.org/ebooks/${id}.txt.utf-8`,
-          `https://gutenberg.pglaf.org/cache/epub/${id}/pg${id}.txt`, `https://aleph.gutenberg.org/cache/epub/${id}/pg${id}.txt`].filter(Boolean);
+        // 본문: 구텐베르크 본 서버 → 미러 서버 순서로 (Gutendex 책 정보는 느려서 안 씀 · 제목/저자는 본문 머리말에서)
+        const urls = [`https://www.gutenberg.org/cache/epub/${id}/pg${id}.txt`, `https://www.gutenberg.org/ebooks/${id}.txt.utf-8`,
+          `https://gutenberg.pglaf.org/cache/epub/${id}/pg${id}.txt`, `https://aleph.gutenberg.org/cache/epub/${id}/pg${id}.txt`];
         let t = null, why = [];
         for (const u of urls) {
           try { const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 (omgini student project)', 'Accept': 'text/plain' }, redirect: 'follow' });
@@ -161,11 +146,13 @@ export default {
         }
         if (!t) return json({ error: '본문 못 받음 · ' + why.join(' / ') }, 502);
         let text = (await t.text()).replace(/\r\n?/g, '\n');
+        const head = text.slice(0, 4000), hv = k => ((head.match(new RegExp('^' + k + ':\\s*(.+)$', 'mi')) || [])[1] || '').trim();
+        const b = { title: hv('Title'), author: hv('Author') };
         const a = text.search(/\*\*\*\s*START OF (THE|THIS) PROJECT GUTENBERG[^\n]*\n/i);
         if (a >= 0) text = text.slice(text.indexOf('\n', a) + 1);
         const z = text.search(/\*\*\*\s*END OF (THE|THIS) PROJECT GUTENBERG/i);
         if (z >= 0) text = text.slice(0, z);
-        return json({ title: b.title, author: (b.authors || []).map(x => x.name.split(', ').reverse().join(' ')).join(', '), img: f['image/jpeg'] || '', text });
+        return json({ title: b.title, author: b.author, img: `https://www.gutenberg.org/cache/epub/${id}/pg${id}.cover.medium.jpg`, text });
       }
 
       if (url.pathname === '/api/kr/search' || url.pathname === '/api/kr/view') {
@@ -213,7 +200,7 @@ export default {
         const cache = caches.default, ck = new Request('https://cache.omgini/books?q=' + encodeURIComponent(q.toLowerCase()));
         const hit = await cache.match(ck); if (hit) return hit;
         const tfetch = (u, ms, opt = {}) => { const ac = new AbortController(); const t = setTimeout(() => ac.abort(), ms); return fetch(u, { ...opt, signal: ac.signal }).finally(() => clearTimeout(t)); };
-        const google = (async () => {
+        const google = !env.BOOKS_KEY ? Promise.resolve([]) : (async () => {
           const r = await tfetch('https://www.googleapis.com/books/v1/volumes?maxResults=15&printType=books&q=' + encodeURIComponent(q) + (env.BOOKS_KEY ? '&key=' + env.BOOKS_KEY : ''), 4000);
           if (!r.ok) throw new Error('google ' + r.status);
           const j = await r.json();
@@ -226,9 +213,11 @@ export default {
           return (j.docs || []).map(d => ({ title: (d.title || '') + (d.subtitle ? ': ' + d.subtitle : ''), author: (d.author_name || []).slice(0, 2).join(', '), pub: (d.publisher || [])[0] || (d.first_publish_year ? String(d.first_publish_year) : ''), img: d.cover_i ? 'https://covers.openlibrary.org/b/id/' + d.cover_i + '-M.jpg' : '' }));
         })();
         // 둘 다 동시에: 구글이 되면 구글, 아니면 먼저 오는 Open Library
+        // 먼저 결과가 오는 쪽을 바로 씀 (키 없는 구글은 거의 늘 429라 키 있을 때만 기다림)
         let items = [], via = '', errs = [];
-        try { items = await google; via = 'google'; } catch (e) { errs.push(String(e.message || e)); }
-        if (!items.length) { try { items = await ol; via = 'openlibrary'; } catch (e) { errs.push(String(e.message || e)); } }
+        const tag = (p, v) => p.then(x => { if (!x.length) throw new Error(v + ' 0'); return { x, v }; });
+        try { const w1 = await Promise.any(env.BOOKS_KEY ? [tag(google, 'google'), tag(ol, 'openlibrary')] : [tag(ol, 'openlibrary')]); items = w1.x; via = w1.v; }
+        catch (e) { (e.errors || [e]).forEach(x => errs.push(String(x.message || x))); }
         const res = json({ items, via, err: items.length ? '' : (errs.join(' / ') || '결과 없음') });
         if (items.length) { const c = new Response(res.clone().body, res); c.headers.set('Cache-Control', 'public, max-age=86400'); await cache.put(ck, c); }
         return res;

@@ -820,7 +820,8 @@ const A={
  say:()=>{const sh=S.sheet;if(!sh)return;const e=sh.entry;say(sh.raw,e&&sh.lem===sh.key?e.au:(e&&sh.raw.toLowerCase()===sh.lem?e.au:''));},
  addTab:t=>{F.tab=t.dataset.t;render();},
  gsearch:async()=>{const inp=$('#gq'),q=(inp&&inp.value||'').trim();F.gq=q;if(!q){toast('검색어를 적어 주세요');return;}F.gres=null;F.gloading='찾는 중';render();
-  try{const r=await fetch('/api/gsearch?q='+encodeURIComponent(q));const j=await r.json();F.gres=j.items||[];if(!F.gres.length&&j.err)toast('검색 실패 · '+j.err);}catch(e){F.gres=[];toast('검색 실패 · 인터넷을 확인해 주세요');}F.gloading=null;render();},
+  try{const ck='gs:'+q.toLowerCase();let j=null;try{j=JSON.parse(sessionStorage.getItem(ck)||'null');}catch(e){}
+   if(!j){const r=await fetch('/api/gsearch?q='+encodeURIComponent(q));j=await r.json();if((j.items||[]).length)try{sessionStorage.setItem(ck,JSON.stringify(j));}catch(e){}}F.gres=j.items||[];if(!F.gres.length&&j.err)toast('검색 실패 · '+j.err);}catch(e){F.gres=[];toast('검색 실패 · 인터넷을 확인해 주세요');}F.gloading=null;render();},
  gpick:async t=>{const x=(F.gres||[])[+t.dataset.i];if(!x||F.gloading)return;F.gloading=`‘${x.title}’ 본문 불러오는 중`;render();
   try{const r=await fetch('/api/gtext?id='+x.id);const j=await r.json();if(!r.ok||!j.text)throw new Error(j.error||r.status);
    const{chs,cut}=splitBook(j.text);if(!chs.length)throw new Error('본문을 나누지 못했어요');
@@ -906,9 +907,11 @@ async function bookSearch(q){let items=[],err='';
   const tries=[async()=>{const r=await fetch('/api/books?q='+encodeURIComponent(q));const j=await r.json();if(!j.items||!j.items.length)err=j.err||err;return j.items||[];},
    async()=>{const r=await fetch('https://www.googleapis.com/books/v1/volumes?maxResults=15&printType=books&q='+encodeURIComponent(q));if(!r.ok){err+=' / g'+r.status;return[];}return gb(await r.json());},
    async()=>{const r=await fetch('https://openlibrary.org/search.json?limit=15&fields=title,subtitle,author_name,publisher,first_publish_year,cover_i&q='+encodeURIComponent(q));if(!r.ok){err+=' / ol'+r.status;return[];}return ol(await r.json());}];
-  for(const t of tries){try{items=await t();}catch(e){err+=' / '+(e.message||e);}if(items.length)break;}
-
-  for(const t of tries){try{items=await t();}catch(e){err+=' / '+(e.message||e);}if(items.length)break;}return{items,err};}
+  // 셋을 동시에 보내고 결과가 먼저 오는 쪽을 바로 씀 · 같은 검색은 이 기기에 기억
+  const ck='bs:'+q.toLowerCase();try{const c=JSON.parse(sessionStorage.getItem(ck)||'null');if(c&&c.length)return{items:c,err:''};}catch(e){}
+  try{items=await Promise.any(tries.map(t=>t().then(x=>{if(!x.length)throw 0;return x;})));}catch(e){items=[];}
+  if(items.length)try{sessionStorage.setItem(ck,JSON.stringify(items));}catch(e){}
+  return{items,err};}
 async function runOCR(u){let lines=[];
  // 1) Gemini로 사진 읽기 (서버에 AI 키가 있을 때)
  try{await APIP;if(API.ai){CAP.loading='사진에서 글자 읽는 중';if(S.route.n==='cap')render();const g=await shrinkImg(u,1600,false);const r=await fetch('/api/ai',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({task:'ocr',image:g})});const j=await r.json().catch(()=>({}));if(r.ok&&j.result)lines=cleanLines(j.result).filter(x=>/[A-Za-z]{2}/.test(x));}}catch(e){}
