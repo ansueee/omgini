@@ -54,6 +54,7 @@ ALT['lose track']=[{e:'forgot the count',k:'셈을 잊다',n:'잊었다는 쪽�
 ALT['more or less']=[{e:'mostly',k:'대체로',n:'더 확실하게 들려서 망설임이 줄어.',ex:'It was mostly fine.'},{e:'sort of',k:'뭐랄까',n:'구어체라 말투가 가볍고 어려 보여.',ex:'It sort of worked.'},{e:'barely',k:'간신히',n:'겨우 버틴 느낌이라 훨씬 위태로워져.',ex:'It barely worked.'}];
 ALT['fall apart']=[{e:'kept breaking',k:'자꾸 부서졌다',n:'물건이 망가지는 느낌이 강해서 아이의 서툼보다 종이 탓처럼 들려.',ex:'The toy kept breaking.'},{e:'kept coming undone',k:'자꾸 풀렸다',n:'접힌 게 풀리는 그림이라 종이접기에 더 정확해.',ex:'My laces kept coming undone.'},{e:'kept collapsing',k:'자꾸 무너졌다',n:'규모가 커져서 과장스럽게 들려.',ex:'The tent kept collapsing.'}];
 const ALTF=[{e:'(AI 대체 표현 자리)',k:'버튼을 누를 때만 생성',n:'다른 단어였다면 달라지는 결을 설명하는 자리야.',ex:'—'},{e:'(예시 2)',k:'—',n:'—',ex:'—'},{e:'(예시 3)',k:'—',n:'—',ex:'—'}];
+if(typeof MAGI_ALTS!=='undefined')Object.assign(ALT,MAGI_ALTS);
 const altsFor=k=>ALT[k]||CACHE.alt[k]||ALT[k.split(' ')[0]]||ALTF;
 const SEARCH=[{title:'The Perks of Being a Wallflower',author:'Stephen Chbosky',pub:'MTV Books',color:'#e2dc0a'},{title:'The Fault in Our Stars',author:'John Green',pub:'Dutton',color:'#6ec6e8'},{title:'The Little Prince',author:'Antoine de Saint-Exupéry',pub:'Harcourt',color:'#f2c14e'},{title:'Norwegian Wood',author:'Haruki Murakami',pub:'Vintage',color:'#2f6b3a'},{title:'Little Women',author:'Louisa May Alcott',pub:'Penguin Classics',color:'#c97b84'}];
 const IRR={slid:'slide',took:'take',said:'say',came:'come',woke:'wake',sat:'sit',kept:'keep',told:'tell',fell:'fall',drank:'drink',lost:'lose',falling:'fall',was:'be',were:'be',braver:'brave'};
@@ -316,7 +317,8 @@ function qPools(bs){const uses=[];S.cards.filter(c=>bs.some(b=>b.id===c.bookId))
  return{cloze:uses,listen:uses,scene:uses,nuance:uses,back,shadow};}
 function qBlankSent(b,s,u,show){let t='';for(let i=s.from;i<=s.to;i++){if(i===u.from){t+=`<span class=blank>${show?esc(u.form):'　　　　'}</span> `;i=u.to;continue;}t+=esc(b.toks[i].w)+' ';}return t;}
 function qHead(title,i,n){return`<div class=qtop><button class=lnk data-a=qhub>‹ 퀴즈 고르기</button><span>${i+1} / ${n}</span></div><div class=qtt>${title}</div>`;}
-function vQuiz(bs){const P=qPools(bs);
+function vQuiz(bs){return qNuance(bs);}
+function vQuizHub(bs){const P=qPools(bs);
  if(!Q.mode)return`<div class=qhub>${QZ.map(q=>{const n=(P[q.k]||[]).length;return`<button class="qcard${n?'':' off'}" data-a=qgo data-k=${q.k}><b>${q.t}</b><span>${q.d}</span><i>${n?n+'문제':q.k==='back'?'옮긴 문장이 있으면 생겨':'단어를 저장하면 생겨'}</i></button>`;}).join('')}</div>`;
  if(Q.mode==='nuance')return`<button class=lnk data-a=qhub style="margin-bottom:8px">‹ 퀴즈 고르기</button>`+qNuance(bs);
  const L=P[Q.mode]||[];if(!L.length)return`<button class=lnk data-a=qhub>‹ 퀴즈 고르기</button><div class=empty>아직 문제가 없어.</div>`;
