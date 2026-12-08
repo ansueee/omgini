@@ -229,7 +229,7 @@ input,textarea{font:inherit;color:inherit}
 .oload{display:flex;align-items:center;gap:10px;padding:18px 4px;font-size:14px;color:#8a8580}
 .spin{width:16px;height:16px;border-radius:50%;border:2px solid #e3dfda;border-top-color:#2a2826;animation:spin .8s linear infinite;flex:none}@keyframes spin{to{transform:rotate(360deg)}}
 .scanhow{background:#f6f4f1;border-radius:12px;padding:14px 16px;margin:4px 0 14px;font-size:13px;line-height:1.6;color:#55504b}.scanhow ol{margin:6px 0 4px 18px}.scanhow b{color:#2a2826}
-.bk img,.rc{content-visibility:auto}
+
 .kin{outline:none;caret-color:#2a2826;-webkit-user-select:text;user-select:text}.kin:empty{display:inline-block;min-width:2px}
 .edfab{position:absolute;right:14px;bottom:14px;z-index:3;background:#2a2826;color:#fff;font-size:13px;font-weight:700;padding:9px 16px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.18)}
 .edfab.k{bottom:276px}
@@ -278,7 +278,7 @@ input,textarea{font:inherit;color:inherit}
 .mpane .mdone{display:none}.mpane.ed .mdone{display:block}
 @keyframes mpin{from{flex-basis:0;opacity:.4}}.mpane{animation:mpin .24s cubic-bezier(.2,.85,.25,1)}
 /* 긴 책: 화면 밖 문단은 그리지 않기 (앨리스처럼 단어 수만 개일 때 버벅임 방지) */
-.rd.long .pg,.en.long .pg{content-visibility:auto;contain-intrinsic-size:auto 160px}
+
 .w.rp{outline:.5px solid transparent}
 
 /* ===== 색감조합 1 (2026-12-08): 바탕 흰색, 포인트 토마토 · 표지/스크랩은 조합 색 ===== */
@@ -499,3 +499,19 @@ button:active{transform:scale(.97)}
 /* 서재 표지: 줄 사이 겹침 방지 */
 .bk{display:flex;flex-direction:column;align-items:stretch;min-width:0}
 .bk .cv{flex:none}
+
+/* 한글 읽기: 아이폰 복사 메뉴 없이 영어처럼 손잡이로 고르기 · 글자 모양은 옮기는 중 한글과 같게 */
+.rd.kr{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.kr .pg{font-size:15px;line-height:1.65;word-break:normal;letter-spacing:normal}
+
+/* 폰 옮기는 중 사전: 위 머리줄 아래에서 내려오기 (검색칸 위, 결과는 아래로 펼침) */
+.kpan.top{top:58px;bottom:auto;border-radius:0 0 18px 18px;box-shadow:0 8px 24px rgba(0,0,0,.14)}
+.kpan.top.ovin{animation:kpDrop 320ms var(--ease-out)}
+@keyframes kpDrop{from{transform:translateY(-14px);opacity:0}to{transform:none;opacity:1}}
+.kpo .kpan.top{top:58px;bottom:auto;height:auto;max-height:50%}
+.mob.kpo .ko{padding-top:52vh}
+
+.chn{display:flex;align-items:center;gap:6px}.chn span{flex:1;min-width:0}
+.chedit{font-size:14px;color:#b3aea8;padding:2px 6px;flex:none}
+
+.cclose{display:block;margin:14px auto 0;padding:9px 26px;border-radius:20px;background:#f1eee9;color:#2a2826;font-size:14px;font-weight:600}
