@@ -699,6 +699,9 @@ function edWord(){const ed=$('#edx'),sel=getSelection();if(!ed||!sel.rangeCount)
 // 사전에서 찾으면: 키보드 내리고 위 반은 한글 원고, 아래 반은 사전 · 닫으면 다시 키보드
 function kpMode(){const on=S.ov==='kpanel'&&!!(S.kp&&S.kp.full);if(PH.classList.contains('kpo')===on)return;PH.classList.toggle('kpo',on);
  if(on){const ko=$('#ko'),a=ko&&ko.querySelector('.ks.act');if(ko&&a)requestAnimationFrame(()=>{ko.scrollTop=Math.max(0,a.offsetTop-ko.clientHeight*0.12);});}}
+// 키보드의 '검색'·'완료' 어느 쪽을 눌러도: 한글 조합이 끝난 뒤 찾고 키보드 내리기
+let kpGoT=0;function kpGoQ(){clearTimeout(kpGoT);kpGoT=setTimeout(()=>{const i=$('#kpq');if(!i||!S.kp)return;const q=i.value.trim();i.blur();if(!q||(q===S.kp.q&&(S.kp.E||S.kp.sh||S.kp.loading)))return;S.kp.stack=[];kpLookup(q);},30);}
+document.addEventListener('submit',e=>{if(e.target.id==='kpf'){e.preventDefault();kpGoQ();}},true);
 async function kpLookup(q){const P=S.kp;q=String(q||'').trim();if(!P||!q)return;P.full=true;const qi=$('#kpq');if(qi&&document.activeElement===qi)qi.blur();if(document.activeElement&&document.activeElement.id==='edx')document.activeElement.blur();kpMode();Object.assign(P,{q,err:'',E:null,sh:null,loading:true,en:/[A-Za-z]/.test(q)});kpRender();
  try{if(P.en){const sh={raw:q,key:q.toLowerCase().replace(/[^a-z' -]/g,'').trim(),from:0,to:0,entry:null};await resolveEntry(sh);P.sh=sh;P.loading=false;if(S.kp===P)kpRender();if(sh.entry)await fillKo(sh.entry);}
   else P.E=await krEntry(q);}catch(e){P.err=String(e.message||e);}
@@ -711,7 +714,7 @@ function kpBody(){const P=S.kp;if(!P)return'';let h=P.stack.length?`<button clas
   return h+(sh&&sh.head?`<div class=lem>‘${esc(sh.key)}’는 사전에 없어서 <b>${esc(sh.lem)}</b> 뜻 보기</div>`:'')+(sh&&sh.offline?'<div class=mut>사전에 연결할 수 없어요 · 인터넷을 확인해 주세요</div>':dictHTML(e,'사전에 없는 말이에요.','kpGo'));}
  const E=P.E;if(E&&E.word)h+=`<div class=kpw><b>${esc(E.word)}</b>${E.pron?`<span class=ipa>[${esc(E.pron)}]</span>`:''}</div>`;
  return h+krEntryHTML(E,'kpGo')+'<div class=krsrc>출처 · 국립국어원 우리말샘</div>';}
-function vKpan(){const P=S.kp;if(!P)return'';return`<div class="kpan${COARSE?'':' k'}"><div class=kph><input id=kpq class=kpin value="${esc(P.q||'')}" placeholder="찾을 말" enterkeyhint=search autocomplete=off autocapitalize=off spellcheck=false><button class=kpx data-a=kpClose aria-label="닫기">×</button></div><div class=kpb>${kpBody()}</div></div>`;}
+function vKpan(){const P=S.kp;if(!P)return'';return`<div class="kpan${COARSE?'':' k'}"><form class=kph id=kpf action="javascript:void 0"><input id=kpq class=kpin value="${esc(P.q||'')}" placeholder="찾을 말" enterkeyhint=search autocomplete=off autocapitalize=off spellcheck=false><button type=button class=kpx data-a=kpClose aria-label="닫기">×</button></form><div class=kpb>${kpBody()}</div></div>`;}
 function kpRender(){const bd=OV.querySelector('.kpb');if(!bd||S.ov!=='kpanel'){renderOv();return;}bd.innerHTML=kpBody();const i=$('#kpq');if(i&&i.value!==S.kp.q)i.value=S.kp.q||'';}
 function onSel(){if(S.cs||S.route.n!=='read'||S.edit||S.ov==='wpop'||S.ov==='sheet')return;const rb=$('#rb'),sel=getSelection();
  if(!sel.rangeCount||sel.isCollapsed){if(S.ov==='bubble'&&!S.bubPress){S.ov=null;renderOv();}return;}
@@ -882,7 +885,7 @@ const A={
 const editOrig=A.edit;A.edit=t=>{if(S.route.n==='omWork'){const b=book(S.route.b);if(S.swiped)return;setEd(b,t.dataset.sid);if($('#edx'))$('#edx').focus();return;}editOrig(t);};
 PH.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t||!PH.contains(t))return;const f=A[t.dataset.a];if(f)f(t,e);});
 PH.addEventListener('change',e=>{if(e.target.id==='scadd'){book(S.route.b).scol.push(e.target.value);renderOv();}});
-PH.addEventListener('keydown',e=>{if(e.target.id==='q'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur();A.search();}if(e.target.id==='iq'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur();A.isearch();}if(e.target.id==='gq'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur();A.gsearch();}if(e.target.id==='qin'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();A.qchk();}if(e.target.id==='kpq'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();if(S.kp){S.kp.stack=[];kpLookup(e.target.value);}}});
+PH.addEventListener('keydown',e=>{if(e.target.id==='q'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur();A.search();}if(e.target.id==='iq'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur();A.isearch();}if(e.target.id==='gq'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur();A.gsearch();}if(e.target.id==='qin'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();A.qchk();}if(e.target.id==='kpq'&&(e.key==='Enter'||e.keyCode===13)){if(!e.isComposing)e.preventDefault();kpGoQ();}});
 // 키보드 떠 있을 때 버튼 눌러도 키보드가 안 내려가게
 PH.addEventListener('mousedown',e=>{if(e.target.closest('.edsrch,.kpan button'))e.preventDefault();});
 PH.addEventListener('input',e=>{const t=e.target;
