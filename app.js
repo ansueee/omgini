@@ -271,7 +271,7 @@ function FACESVG(size){return`<svg viewBox="78 80 364 360" width="${size}" heigh
 const TI={book:'<path d="M5 5.5A1.5 1.5 0 0 1 6.5 4H17a1 1 0 0 1 1 1v13H7a2 2 0 0 0-2 2z"/><path d="M5 20a2 2 0 0 1 2-2h11v2.5H7"/>',arrow:'<path d="M4.5 15.5C6 10 10.5 7.2 17 8.2"/><path d="m13.6 4.8 3.8 3.5-3.6 3.8"/>',note:'<rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"/>'};
 function tabs(){return`<div class=tabs>${[['yeom','서재','book'],['om','옮기기','arrow'],['am','노트','note']].map(([k,l,ic])=>`<button class="${S.tab===k?'on':''}${ic==='arrow'?' tmid':''}" data-a=tab data-t=${k} aria-label="${l}"><span class=ti><svg viewBox="0 0 24 24" width=24 height=24 fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round>${TI[ic]}</svg></span><span class=tl>${l}</span></button>`).join('')}</div>`;}
 let lastRoute=null,keep=null;
-function render(){const r=S.route;S.tab=tabOf(r);const b=r.b?book(r.b):null;
+function render(){const r=S.route;if(MP&&(MP.b!==r.b||!['read','omWork','kr'].includes(r.n)))MP=null;S.tab=tabOf(r);const b=r.b?book(r.b):null;
  keep=(r===lastRoute&&$('#rb'))?scrollAnchor($('#rb')):null;lastRoute=r;
  const V={shelf:vShelf,add:vAdd,book:()=>vBook(b,r.lang||'en'),cap:vCap,manual:vMan,read:()=>vRead(b),omShelf:vOmShelf,omWork:()=>vOm(b),kr:()=>vKr(b),amShelf:vAm,card:()=>vCard(S.cards.find(c=>c.id===r.c))};
  if(b&&['read','omWork','kr'].includes(r.n)&&r.ch==null)r.ch=viewCh(b,r);
@@ -735,7 +735,7 @@ function refreshOm(b){const ko=$('#ko'),en=$('#en'),st=ko.scrollTop;ko.innerHTML
 
 function after(r,b){
  if((r.n==='read'&&!S.edit)||r.n==='kr'){const rb=$('#rb');
-  if(r.top){delete r.top;const hs=r.hl;delete r.hl;rb.scrollTop=0;if(hs)scrollToSid(rb,hs,0.15);}else if(keep!=null)restoreAnchor(rb,keep);else if(r.sc){jump(b,r.sc);delete r.sc;}else{const sid=r.sid||b.pos;if(sid)scrollToSid(rb,sid,r.fl?0.3:0.1);delete r.sid;if(r.fl){const[f,t]=r.fl;delete r.fl;setTimeout(()=>flashRange(rb,f,t),60);}}
+  if(r.top){delete r.top;delete r.sid;rb.scrollTop=0;}else if(keep!=null)restoreAnchor(rb,keep);else if(r.sc){jump(b,r.sc);delete r.sc;}else{const sid=r.sid||b.pos;if(sid)scrollToSid(rb,sid,r.fl?0.3:0.1);delete r.sid;if(r.fl){const[f,t]=r.fl;delete r.fl;setTimeout(()=>flashRange(rb,f,t),60);}}
   trackPos(b);let csR;rb.addEventListener('scroll',()=>{trackPos(b);if(S.cs&&!csR)csR=requestAnimationFrame(()=>{csR=0;if(S.cs)csPlace();});});bindThumb(rb);
   if(r.n==='read'){bindMemo(b);
    rb.addEventListener('click',e=>{const w=e.target.closest('.w'),now=Date.now();
@@ -756,12 +756,17 @@ function after(r,b){
     if(e.key==='Backspace'&&!val()&&b.brk[S.ed]){e.preventDefault();delete b.brk[S.ed];refreshOm(b);return;}
     if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();b.ko[S.ed]=val().trim();if(!b.ko[S.ed])delete b.ko[S.ed];const i=b.sents.findIndex(s=>s.sid===S.ed),n=b.sents[i+1];if(n)setEd(b,n.sid);else{toast('마지막 문장까지 옮겼어요');A.edDone();}}});
    ko.addEventListener('paste',e=>{if(e.target.id!=='edx')return;e.preventDefault();const t=(e.clipboardData||window.clipboardData).getData('text').replace(/\s+/g,' ');document.execCommand('insertText',false,t);});}
-  else{const p0=b.lastOm||b.pos;if(p0){scrollToSid(en,p0,0.3);const t=ko.querySelector(`[data-sid="${p0}"]`);if(t)ko.scrollTop=t.offsetTop-ko.clientHeight*0.3;}refreshOm(b);updBar(b);
+  else{const p0=b.lastOm||b.pos;if(r.top){delete r.top;en.scrollTop=0;ko.scrollTop=0;}else if(p0){scrollToSid(en,p0,0.3);const t=ko.querySelector(`[data-sid="${p0}"]`);if(t)ko.scrollTop=t.offsetTop-ko.clientHeight*0.3;}refreshOm(b);updBar(b);
    ko.addEventListener('scroll',()=>{const sid=anchorSid(ko,0.3);if(sid){b.pos=sid;scrollToSid(en,sid,0.3);en.querySelectorAll('.s').forEach(s=>s.classList.toggle('act',s.dataset.sid===sid));updBar(b);}});}
   swipe(en,dx=>toMode(b,dx>0?'yeom':'ko'));}
  
 }
-function toMode(b,m){closeOv(true);getSelection().removeAllRanges();S.memo=false;S.medit=null;S.ed=null;S.edit=false;const from=S.route.n;S.route={n:m==='yeom'?'read':m==='om'?'omWork':'kr',b:b.id,sid:b.pos};if(m==='ko'&&from==='omWork'){delete S.route.sid;S.route.top=1;const p=b.lastOm||b.pos,i=b.sents.findIndex(s=>s.sid===p);for(let k=i;k>=0;k--)if(kt(b,b.sents[k].sid)){S.route.hl=b.sents[k].sid;break;}}render();}
+// 영/옮/한 오갈 때: 모드마다 마지막 스크롤 자리 기억 · 책에서 나가면 잊음(다시 들어오면 맨 위)
+let MP=null;
+function modePos(){const r=S.route;if(!MP||MP.b!==r.b)return;const box=r.n==='omWork'?$('#ko'):$('#rb');if(box)MP[r.n]={y:box.scrollTop,ch:r.ch,en:r.n==='omWork'&&$('#en')?$('#en').scrollTop:0};}
+function toMode(b,m){if(!MP||MP.b!==b.id)MP={b:b.id};modePos();closeOv(true);getSelection().removeAllRanges();S.memo=false;S.medit=null;S.ed=null;S.edit=false;
+ const n=m==='yeom'?'read':m==='om'?'omWork':'kr',p=MP[n];S.route={n,b:b.id,top:1};if(p&&p.ch!=null)S.route.ch=p.ch;render();
+ const box=n==='omWork'?$('#ko'):$('#rb');if(box&&p){box.scrollTop=p.y;if(n==='omWork'&&$('#en'))$('#en').scrollTop=p.en;}}
 
 // ---------- 액션 ----------
 const A={
@@ -785,9 +790,9 @@ const A={
  pickCover:()=>{S.covTarget=null;$('#fcov').click();},
  register:()=>{if(!F.title.trim()){toast('제목을 적어 주세요');return;}const COLS=['#e9d8c4','#c9d6c3','#d7d3e8','#f0d9a8','#cfe0e8'];
   mkBook({title:F.title.trim(),author:F.author.trim(),pub:F.pub.trim(),color:F.mode==='search'?F.color:COLS[U%COLS.length],img:F.img});S.route={n:'shelf'};S.hist=[];render();toast('서재에 꽂았어요');},
- read:()=>{const b=book(S.route.b);go({n:'read',b:b.id,sid:b.pos});},
- goOm:()=>{const b=book(S.route.b);if(b.lastOm)b.pos=b.lastOm;else if(!b.pos){const s=b.sents.find(x=>!kt(b,x.sid));b.pos=s&&s.sid;}go({n:'omWork',b:b.id});},
- readKo:()=>{const b=book(S.route.b);go({n:'kr',b:b.id,sid:b.pos});},
+ read:()=>{const b=book(S.route.b);go({n:'read',b:b.id,sid:b.pos,top:1});},
+ goOm:()=>{const b=book(S.route.b);if(b.lastOm)b.pos=b.lastOm;else if(!b.pos){const s=b.sents.find(x=>!kt(b,x.sid));b.pos=s&&s.sid;}go({n:'omWork',b:b.id,top:1});},
+ readKo:()=>{const b=book(S.route.b);go({n:'kr',b:b.id,sid:b.pos,top:1});},
  chOpen:t=>{const b=book(S.route.b),s=b.sents.find(x=>x.ch===+t.dataset.n);if(!s)return;b.pos=s.sid;go(S.route.lang==='ko'?(doneCount(b)?{n:'kr',b:b.id,sid:s.sid}:{n:'omWork',b:b.id}):{n:'read',b:b.id,sid:s.sid});},
  fab:()=>{S.ov='fab';renderOv();},
  shelfLang:t=>{const l=t.dataset.l;if((S.shelfLang||'en')===l)return;S.shelfLang=l;render();const g=$('#shg');if(g){g.classList.add('flipin');setTimeout(()=>g.classList.remove('flipin'),500);}},
