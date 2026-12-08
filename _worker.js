@@ -264,6 +264,7 @@ export default {
       return json({ error: 'not found' }, 404);
     }
     const res=await env.ASSETS.fetch(req);
+    if(url.pathname==='/omgini.mobileconfig'){const r2=new Response(res.body,res);r2.headers.set('Content-Type','application/x-apple-aspen-config');r2.headers.set('Content-Disposition','attachment; filename="omgini.mobileconfig"');return r2;}
     if(/\.(html|js|css)$|\/$/.test(url.pathname)){const r2=new Response(res.body,res);r2.headers.set('Cache-Control','no-cache');return r2;}
     return res;
   },
