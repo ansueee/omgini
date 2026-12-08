@@ -488,8 +488,10 @@ function wEl(box,i){if(!box)return null;const e=box.getElementsByClassName('w')[
 function visWords(rb){const r=rb.getBoundingClientRect(),c=rb.getElementsByClassName('w'),n=c.length;if(!n)return[];
  const first=y=>{let lo=0,hi=n-1;while(lo<hi){const m=(lo+hi)>>1;if(c[m].getBoundingClientRect().bottom<y)lo=m+1;else hi=m;}return lo;};
  const a=first(r.top),z=first(r.bottom);const out=[];for(let i=Math.max(0,a-60);i<=Math.min(n-1,z+60);i++)out.push(c[i]);return out;}
-function csClear(){if(!S.cs)return;S.cs=null;if(window.CSS&&CSS.highlights)CSS.highlights.delete('cs');document.querySelectorAll('.w.cs').forEach(x=>x.classList.remove('cs'));}
-function csPaint(){document.querySelectorAll('.w.cs').forEach(x=>x.classList.remove('cs'));const rb=$('#rb');const HL=window.CSS&&CSS.highlights&&window.Highlight;if(HL)CSS.highlights.delete('cs');if(!rb||!S.cs)return;
+// 아이폰 사파리: 하이라이트를 지워도 화면을 다시 안 칠할 때가 있어서, 그 단어들을 한 번 건드려 다시 칠하게
+function csRepaint(r){const rb=$('#rb');if(!rb||!r)return;const els=[];for(let i=r.from;i<=r.to&&els.length<400;i++){const w=wEl(rb,i);if(w){w.classList.add('rp');els.push(w);}}requestAnimationFrame(()=>requestAnimationFrame(()=>els.forEach(w=>w.classList.remove('rp'))));}
+function csClear(){if(!S.cs)return;csRepaint(S.cs);S.csPrev=null;S.cs=null;if(window.CSS&&CSS.highlights)CSS.highlights.delete('cs');document.querySelectorAll('.w.cs').forEach(x=>x.classList.remove('cs'));}
+function csPaint(){if(S.csPrev&&S.cs&&(S.csPrev.from<S.cs.from||S.csPrev.to>S.cs.to))csRepaint(S.csPrev);S.csPrev=S.cs?{...S.cs}:null;document.querySelectorAll('.w.cs').forEach(x=>x.classList.remove('cs'));const rb=$('#rb');const HL=window.CSS&&CSS.highlights&&window.Highlight;if(HL)CSS.highlights.delete('cs');if(!rb||!S.cs)return;
  if(HL){const a=wEl(rb,S.cs.from),z=wEl(rb,S.cs.to);if(a&&z){const r=document.createRange();r.setStartBefore(a);r.setEndAfter(z);CSS.highlights.set('cs',new Highlight(r));return;}}for(let i=S.cs.from;i<=S.cs.to;i++){const w=wEl(rb,i);if(w)w.classList.add('cs');}}
 function csGeo(){const rb=$('#rb');if(!rb||!S.cs)return null;const a=wEl(rb,S.cs.from),z=wEl(rb,S.cs.to);if(!a||!z)return null;
  const ra=a.getBoundingClientRect(),rz=z.getBoundingClientRect(),pr=PH.getBoundingClientRect();
