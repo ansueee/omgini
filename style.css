@@ -229,7 +229,7 @@ input,textarea{font:inherit;color:inherit}
 .oload{display:flex;align-items:center;gap:10px;padding:18px 4px;font-size:14px;color:#8a8580}
 .spin{width:16px;height:16px;border-radius:50%;border:2px solid #e3dfda;border-top-color:#2a2826;animation:spin .8s linear infinite;flex:none}@keyframes spin{to{transform:rotate(360deg)}}
 .scanhow{background:#f6f4f1;border-radius:12px;padding:14px 16px;margin:4px 0 14px;font-size:13px;line-height:1.6;color:#55504b}.scanhow ol{margin:6px 0 4px 18px}.scanhow b{color:#2a2826}
-.bk img,.cv,.rc{content-visibility:auto}
+.bk img,.rc{content-visibility:auto}
 .kin{outline:none;caret-color:#2a2826;-webkit-user-select:text;user-select:text}.kin:empty{display:inline-block;min-width:2px}
 .edfab{position:absolute;right:14px;bottom:14px;z-index:3;background:#2a2826;color:#fff;font-size:13px;font-weight:700;padding:9px 16px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.18)}
 .edfab.k{bottom:276px}
@@ -487,3 +487,15 @@ button:active{transform:scale(.97)}
 /* 원문·번역 칸 경계: 반쯤 잘린 줄이 겹쳐 보이지 않게 흐리게 */
 .en{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 12px,#000 calc(100% - 26px),transparent calc(100% - 2px));mask-image:linear-gradient(to bottom,transparent 0,#000 12px,#000 calc(100% - 26px),transparent calc(100% - 2px))}
 .ko{-webkit-mask-image:linear-gradient(to bottom,transparent 0,transparent 4px,#000 26px);mask-image:linear-gradient(to bottom,transparent 0,transparent 4px,#000 26px)}
+
+/* 옮기는 중 쓰는 문장: 줄마다 배경이 윗줄 글자를 덮지 않게 (위아래 여백 0) */
+#edx.kin{display:inline;height:auto;padding:0 1px;margin:0;background:transparent;border-radius:0;font-size:inherit;line-height:inherit;font-family:inherit}
+.ks.act{padding:0;-webkit-box-decoration-break:slice;box-decoration-break:slice}
+/* 키보드 올라오면 아래 영/옮/한 바 숨김 */
+.kbup .bar{display:none}
+/* 한글 범위 고르기 색 = 영어와 같게 */
+.rd.kr ::selection{background:rgba(119,110,94,.18)}
+.rd.kr::selection{background:rgba(119,110,94,.18)}
+/* 서재 표지: 줄 사이 겹침 방지 */
+.bk{display:flex;flex-direction:column;align-items:stretch;min-width:0}
+.bk .cv{flex:none}
