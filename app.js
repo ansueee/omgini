@@ -380,6 +380,8 @@ function vKr(b){let h='';const C=S.route.ch;b.chs.forEach(ch=>{if(C!=null&&ch.n!
  return`<div style="position:absolute;inset:0;background:${b.my.bg};color:${fg};display:flex;flex-direction:column">${SB}${hdr(b,'ko')}${postsHTML(b)}<div class=rw><div class="rd kr${b.toks.length>8000?' long':''}" id=rb>${h}${nextChBtn(b)}<div style=height:120px></div></div><div class=sth id=sth></div></div><div style="background:${b.my.bg}">${barHTML(b,'ko').replace('class=bar','class=bar style="background:transparent"')}</div></div>`;}
 
 // ---------- 앎 ----------
+// 책 줄(가로 스크롤) 위치는 다시 그려도 그대로
+function keepRail(f){const r=document.querySelector('.brail'),x=r?r.scrollLeft:0;f();const n=document.querySelector('.brail');if(n)n.scrollLeft=x;}
 const AM={seg:'w',bk:'all'};
 const amBooks=()=>AM.bk==='all'?S.books:S.books.filter(b=>b.id===AM.bk);
 const scrapRow=(b,sc,all=true)=>`<div class=scr data-a=goScrap data-b=${b.id} data-sc=${sc.id}><i style="background:${sc.color}"></i><div><div class=sct>${esc(sc.text)}</div>${all?`<div class=scp>${esc(b.title)}  #${sc.ch}</div>`:''}</div><button class=xdel data-a=xdel data-k=scrap data-b=${b.id} data-id=${sc.id} aria-label="지우기">×</button></div>`;
@@ -875,7 +877,7 @@ const A={
  scolMenu:()=>{S.ov='scol';renderOv();},
  scolDel:t=>{const b=book(S.route.b);if(b.scol.length<=1){toast('한 가지 색은 남겨 주세요');return;}b.scol.splice(+t.dataset.i,1);renderOv();},
  setBg:t=>{book(S.route.b).my.bg=t.dataset.c;closeOv(true);render();S.ov='bgMenu';renderOv();},
- amSeg:t=>{AM.seg=t.dataset.s;Q={mode:null,i:0,ans:null};render();},amBk:t=>{AM.bk=t.dataset.k;Q={mode:Q.mode,i:0,ans:null};render();},
+ amSeg:t=>{AM.seg=t.dataset.s;Q={mode:null,i:0,ans:null};keepRail(render);},amBk:t=>{AM.bk=t.dataset.k;Q={mode:Q.mode,i:0,ans:null};keepRail(render);},
  card:t=>go({n:'card',c:t.dataset.c}),
  cAlt:async t=>{const c=S.cards.find(x=>x.id===t.dataset.c);if(!CA[c.id]){const b=book(c.bookId);toast('표현 만드는 중…');await ensureAlts(c.lemma,c.uses[0].form,sentOf(b,c.uses[0].sid).text);if(!ALT[c.lemma]&&!CACHE.alt[c.lemma]&&API.ai){toast('AI가 답하지 못했어요 · '+(API.err||'').slice(0,60));return;}}CA[t.dataset.c]=3;const bd=$('.body'),st=bd.scrollTop;render();$('.body').scrollTop=st+60;},
  cardDict:t=>{const c=S.cards.find(x=>x.id===t.dataset.c),u=c.uses[0];S.sheet=Object.assign({bId:c.bookId,ai:false,alts:0},lookup(book(c.bookId),u.from,u.to));S.ov='sheet';renderOv();},
