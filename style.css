@@ -479,3 +479,11 @@ button:active{transform:scale(.97)}
 .kbup .posts{display:none}
 .kbup .en.ing{flex-basis:38%}
 .kpb:empty{min-height:0;padding:0 0 6px}
+/* 옮기는 중(폰): 완료·사전은 위 머리줄로 → 아래 글을 가리지 않음 */
+.hd2 .hsrch{color:#2a2826}
+.hd2 .done[data-a=edDone]{background:var(--pt);color:var(--pt-ink,#fff);border-radius:10px;padding:7px 14px;font-size:13.5px}
+.kbup .en.ing{flex-basis:34%}
+
+/* 원문·번역 칸 경계: 반쯤 잘린 줄이 겹쳐 보이지 않게 흐리게 */
+.en{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 12px,#000 calc(100% - 26px),transparent calc(100% - 2px));mask-image:linear-gradient(to bottom,transparent 0,#000 12px,#000 calc(100% - 26px),transparent calc(100% - 2px))}
+.ko{-webkit-mask-image:linear-gradient(to bottom,transparent 0,transparent 4px,#000 26px);mask-image:linear-gradient(to bottom,transparent 0,transparent 4px,#000 26px)}

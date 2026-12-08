@@ -338,7 +338,7 @@ function vMan(){return`${SB}<div class=hd><button class=ib data-a=back>‹</butt
 // ---------- 읽기 공통 ----------
 function postsHTML(b){const ss=[...b.scraps].sort((a,c)=>a.from-c.from);return`<div class=posts>${ss.map((sc,i)=>{const hs=[...String(sc.id)+sc.from].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7),w=26+hs%15+Math.min(8,Math.round(sc.text.length/12)),h=30+(hs>>5)%11;const ml=i&&ss[i-1].ch===sc.ch?0:i?12:0;return`<button class=bm style="width:${w}px;height:${h}px;background:${sc.color};margin-left:${ml}px" data-a=jump data-sc=${sc.id} title="${esc(sc.text)}"></button>`;}).join('')||'<span class=pnone>드래그해서 스크랩하면 여기 책갈피가 붙어요</span>'}</div>`;}
 function hdr(b,mode){const t=mode==='om'?(b.my.title||b.title)+' · 옮기는 중':mode==='ko'?(b.my.title||b.title)+' · 한글':b.title;
- const right=S.edit?'<button class=done data-a=editSave>완료</button>':mode==='yeom'?`<button class="hmemo ${S.memo?'on':''}" data-a=memo>memo</button><button class=ib data-a=rmenu>⋯</button>`:mode==='ko'?'<button class=ib data-a=bgMenu>⋯</button>':'';
+ const right=S.edit?'<button class=done data-a=editSave>완료</button>':mode==='yeom'?`<button class="hmemo ${S.memo?'on':''}" data-a=memo>memo</button><button class=ib data-a=rmenu>⋯</button>`:mode==='ko'?'<button class=ib data-a=bgMenu>⋯</button>':mode==='om'&&S.ed&&COARSE?'<button class="ib hsrch" data-a=kpOpen aria-label="사전 찾기"><svg width=18 height=18 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round><circle cx=11 cy=11 r=6.5 /><path d="m16 16 4.5 4.5"/></svg></button><button class=done data-a=edDone>완료</button>':'';
  return`<div class=hd2>${S.edit?'<span style="width:10px"></span>':'<button class=ib data-a=back>‹</button>'}<div class=tt>${esc(t)} · <span id=hch>#${curCh(b)}</span></div>${right}</div>`;}
 function barHTML(b,mode){return`<div class=bar><div class=brow><span class=pidx style="text-align:left"></span><div class=mode>${[['yeom','EN'],['om','옮'],['ko','한']].map(([k,l])=>`<button class="${mode===k?'on':''}" data-a=mode data-m=${k}>${l}</button>`).join('')}</div><span class=pidx id=pidx></span></div></div>`;}
 function tokEN(b,i){const sc=b.scraps.find(x=>x.from===i),u=useAt(b,i);
@@ -372,7 +372,7 @@ function kbdHTML(){const r=a=>`<div class=krow>${a}</div>`,k=s=>s.split('').map(
  return`<div class=kbd><div class=kcap>키보드를 눌러서 직접 써 볼 수 있어요</div>${r(k('ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ'))}${r(k('ㅁㄴㅇㄹㅎㅗㅓㅏㅣ'))}${r('<div class="kk f" data-k=shift>⇧</div>'+k('ㅋㅌㅊㅍㅠㅜㅡ')+'<div class="kk f" data-k=bs>⌫</div>')}${r('<div class="kk f">123</div><div class="kk f">☺</div><div class="kk sp2" data-k=sp>스페이스</div><div class="kk rt" data-k=en>↵</div>')}</div>`;}
 function vOm(b){const ing=!!S.ed;
  return`${SB}${hdr(b,'om')}${postsHTML(b)}<div class="en${ing?' ing':''}${b.toks.length>8000?' long':''}" id=en>${enHTML(b,true)}<div style=height:70%></div></div><div class=ko id=ko>${koHTML(b)}<div style=height:50%></div></div>
- ${ing?`<button class="edsrch${COARSE?'':' k'}" data-a=kpOpen aria-label="사전 찾기"><svg width=18 height=18 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round><circle cx=11 cy=11 r=6.5 /><path d="m16 16 4.5 4.5"/></svg></button><button class="edfab${COARSE?'':' k'}" data-a=edDone>완료</button>${COARSE?'':kbdHTML()}`:barHTML(b,'om')}`;}
+ ${ing?(COARSE?'':`<button class="edsrch${COARSE?'':' k'}" data-a=kpOpen aria-label="사전 찾기"><svg width=18 height=18 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round><circle cx=11 cy=11 r=6.5 /><path d="m16 16 4.5 4.5"/></svg></button><button class="edfab${COARSE?'':' k'}" data-a=edDone>완료</button>${kbdHTML()}`):barHTML(b,'om')}`;}
 
 // ---------- 한글 읽기 (내가 옮긴 책) ----------
 function vKr(b){let h='';const C=S.route.ch;b.chs.forEach(ch=>{if(C!=null&&ch.n!==C)return;if(!b.sents.some(s=>s.ch===ch.n&&kt(b,s.sid)))return;h+=`<div class=chm>${esc(chLabel(ch))}</div>`;let pi=-1,open=false;b.sents.filter(s=>s.ch===ch.n).forEach(s=>{if(s.pi!==pi||b.brk[s.sid]){if(open)h+='</p>';h+='<p class=pg>';open=true;pi=s.pi;}const t=kt(b,s.sid);if(!t)return;h+=`<span class=s data-sid="${s.sid}">${scrapSq(b,s.sid)+esc(b.ko[s.sid])}</span> `;});if(open)h+='</p>';});
@@ -766,7 +766,8 @@ let MP=null;
 function modePos(){const r=S.route;if(!MP||MP.b!==r.b)return;const box=r.n==='omWork'?$('#ko'):$('#rb');if(box)MP[r.n]={y:box.scrollTop,ch:r.ch,en:r.n==='omWork'&&$('#en')?$('#en').scrollTop:0};}
 function toMode(b,m){if(!MP||MP.b!==b.id)MP={b:b.id};modePos();closeOv(true);getSelection().removeAllRanges();S.memo=false;S.medit=null;S.ed=null;S.edit=false;
  const n=m==='yeom'?'read':m==='om'?'omWork':'kr',p=MP[n];S.route={n,b:b.id,top:1};if(p&&p.ch!=null)S.route.ch=p.ch;render();
- const box=n==='omWork'?$('#ko'):$('#rb');if(box&&p){box.scrollTop=p.y;if(n==='omWork'&&$('#en'))$('#en').scrollTop=p.en;}}
+ const put=()=>{const box=n==='omWork'?$('#ko'):$('#rb');if(!box||!p||S.route.n!==n)return;box.scrollTop=p.y;if(n==='omWork'&&$('#en'))$('#en').scrollTop=p.en;};
+ put();requestAnimationFrame(put);setTimeout(put,120);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(put);}
 
 // ---------- 액션 ----------
 const A={
