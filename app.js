@@ -591,8 +591,8 @@ function visWords(rb){const r=rb.getBoundingClientRect(),c=rb.getElementsByClass
  const a=first(r.top),z=first(r.bottom);const out=[];for(let i=Math.max(0,a-60);i<=Math.min(n-1,z+60);i++)out.push(c[i]);return out;}
 // 아이폰 사파리: 하이라이트를 지워도 화면을 다시 안 칠할 때가 있어서, 그 단어들을 한 번 건드려 다시 칠하게
 function csRepaint(r){const rb=$('#rb');if(!rb||!r)return;const els=[];for(let i=r.from;i<=r.to&&els.length<400;i++){const w=wEl(rb,i);if(w){w.classList.add('rp');els.push(w);}}requestAnimationFrame(()=>requestAnimationFrame(()=>els.forEach(w=>w.classList.remove('rp'))));}
-function csClear(){if(!S.cs)return;csRepaint(S.cs);S.csPrev=null;S.cs=null;if(window.CSS&&CSS.highlights)CSS.highlights.delete('cs');document.querySelectorAll('.w.cs').forEach(x=>x.classList.remove('cs'));}
-function csPaint(){if(S.csPrev&&S.cs&&(S.csPrev.from<S.cs.from||S.csPrev.to>S.cs.to))csRepaint(S.csPrev);S.csPrev=S.cs?{...S.cs}:null;document.querySelectorAll('.w.cs').forEach(x=>x.classList.remove('cs'));const rb=$('#rb');const HL=window.CSS&&CSS.highlights&&window.Highlight;if(HL)CSS.highlights.delete('cs');if(!rb||!S.cs)return;
+function csClear(){document.querySelectorAll('#rb .w.csx').forEach(x=>x.classList.remove('csx'));if(!S.cs)return;csRepaint(S.cs);S.csPrev=null;S.cs=null;if(window.CSS&&CSS.highlights)CSS.highlights.delete('cs');document.querySelectorAll('.w.cs').forEach(x=>x.classList.remove('cs'));}
+function csPaint(){if(S.route.n==='kr'){document.querySelectorAll('#rb .w.csx').forEach(x=>x.classList.remove('csx'));const rb=$('#rb');if(rb&&S.cs)for(let i=S.cs.from;i<=S.cs.to;i++){const w=wEl(rb,i);if(w)w.classList.add('csx');}return;}if(S.csPrev&&S.cs&&(S.csPrev.from<S.cs.from||S.csPrev.to>S.cs.to))csRepaint(S.csPrev);S.csPrev=S.cs?{...S.cs}:null;document.querySelectorAll('.w.cs').forEach(x=>x.classList.remove('cs'));const rb=$('#rb');const HL=window.CSS&&CSS.highlights&&window.Highlight;if(HL)CSS.highlights.delete('cs');if(!rb||!S.cs)return;
  if(HL){const a=wEl(rb,S.cs.from),z=wEl(rb,S.cs.to);if(a&&z){const r=document.createRange();r.setStartBefore(a);r.setEndAfter(z);CSS.highlights.set('cs',new Highlight(r));return;}}for(let i=S.cs.from;i<=S.cs.to;i++){const w=wEl(rb,i);if(w)w.classList.add('cs');}}
 function csGeo(){const rb=$('#rb');if(!rb||!S.cs)return null;const a=wEl(rb,S.cs.from),z=wEl(rb,S.cs.to);if(!a||!z)return null;
  const ra=a.getBoundingClientRect(),rz=z.getBoundingClientRect(),pr=PH.getBoundingClientRect();
@@ -751,7 +751,7 @@ function after(r,b){
   else{swipe(rb,dx=>{if(dx>0)toMode(b,'om');});
    let lt={t:0,x:0,y:0};rb.addEventListener('click',e=>{if(S.swiped)return;const now=Date.now();
     const w=e.target.closest('.w');
-    if(w&&now-lt.t<380&&Math.abs(e.clientX-lt.x)<30&&Math.abs(e.clientY-lt.y)<30){lt={t:0,x:0,y:0};const ws=[...rb.querySelectorAll(`.w[data-e="${w.dataset.e}"]`)];S.cs={from:+ws[0].dataset.i,to:+ws[ws.length-1].dataset.i};csPaint();csPlace();const g=getSelection();if(g.rangeCount)g.removeAllRanges();return;}
+    if(w&&now-lt.t<380&&Math.abs(e.clientX-lt.x)<30&&Math.abs(e.clientY-lt.y)<30){lt={t:0,x:0,y:0};const ws=[...rb.querySelectorAll(`.w[data-e="${w.dataset.e}"]`)];S.cs={from:+ws[0].dataset.i,to:+ws[ws.length-1].dataset.i};csPaint();csPlace();const clr=()=>{const g=getSelection();if(g&&g.rangeCount)g.removeAllRanges();};clr();setTimeout(clr,60);setTimeout(clr,250);return;}
     if(S.ov==='bubble'){closeOv();}lt={t:now,x:e.clientX,y:e.clientY};});}}
  if(r.n==='omWork'){const ko=$('#ko'),en=$('#en');
   if(S.ed){refreshOm(b);
@@ -972,8 +972,11 @@ $('#fcov').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;
 let ME_LP=0,meT=0;PH.addEventListener('pointerdown',e=>{const m=e.target.closest('[data-a=me]');if(!m)return;clearTimeout(meT);meT=setTimeout(()=>{ME_LP=Date.now();if(navigator.vibrate)navigator.vibrate(15);S.ov='bk';renderOv();},550);});
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>PH.addEventListener(ev,()=>clearTimeout(meT)));
 PH.addEventListener('contextmenu',e=>{if(e.target.closest('[data-a=me]'))e.preventDefault();});
-// 옮기는 중(폰): 키보드의 체크(완료)로 키보드를 내리면 [완료]와 똑같이 끝내기 → 영/옮/한 바 다시 보임
-PH.addEventListener('focusout',e=>{if(!COARSE||!e.target||e.target.id!=='edx')return;setTimeout(()=>{const ae=document.activeElement;if(S.route.n!=='omWork'||!S.ed||S.ov==='kpanel'||(ae&&(ae.id==='edx'||ae.id==='kpq')))return;A.edDone();},260);});
+// 폰: 키보드의 체크(완료)로 키보드를 내리면 그 화면의 [완료]와 똑같이 바로 끝내기 (옮기는 중·메모)
+let LPD=0;PH.addEventListener('pointerdown',()=>{LPD=Date.now();},true);
+PH.addEventListener('focusout',e=>{if(!COARSE)return;const t=e.target,rt=e.relatedTarget;if(rt&&PH.contains(rt)&&(/^(INPUT|TEXTAREA)$/.test(rt.tagName)||rt.isContentEditable))return;if(Date.now()-LPD<600)return;
+ if(t.id==='edx'&&S.route.n==='omWork'&&S.ed&&S.ov!=='kpanel')A.edDone();
+ else if(t.classList&&t.classList.contains('mt')&&t.closest('#ml')&&S.medit&&A.mDone)A.mDone();});
 // 입력칸을 누르면: 키보드가 올라온 뒤에도 그 칸이 키보드 위 화면에 보이게
 function revealField(){let el=document.activeElement;if(!el||!PH.contains(el)||!(/^(INPUT|TEXTAREA)$/.test(el.tagName)||el.isContentEditable)||el.id==='kpq'||el.type==='file')return;
  if(el.id==='edx'){const en=$('#en');if(en){const s=en.querySelector('.s.act');if(s){const t=s.offsetTop,bt=t+s.offsetHeight;if(t<en.scrollTop+6||bt>en.scrollTop+en.clientHeight-6)en.scrollTop=Math.max(0,t-8);}}el=el.closest('.ks')||el;}

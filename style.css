@@ -501,7 +501,8 @@ button:active{transform:scale(.97)}
 .bk .cv{flex:none}
 
 /* 한글 읽기: 아이폰 복사 메뉴 없이 영어처럼 손잡이로 고르기 · 글자 모양은 옮기는 중 한글과 같게 */
-.rd.kr{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.rd.kr{-webkit-touch-callout:none}
+.rd.kr .w.csx{background:rgba(119,110,94,.22)}
 .kr .pg{font-size:15px;line-height:1.65;word-break:normal;letter-spacing:normal}
 
 /* 폰 옮기는 중 사전: 위 머리줄 아래에서 내려오기 (검색칸 위, 결과는 아래로 펼침) */
