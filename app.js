@@ -570,7 +570,8 @@ function krEntryHTML(E,sa){if(!E)return'';
  if(E.list)return`<div class=sl>${E.pat?`‘${esc(E.q)}’에 맞는 말 ${E.list.length}개`:E.guess?`‘${esc(E.guess)}’로 시작하는 말`:'어떤 말을 찾았어?'}</div>`+E.list.map(x=>`<button class=krrow data-a=${sa} data-w="${esc(x.word)}"><b>${esc(x.word)}</b>${x.pos?` <span class=kpos>${esc(x.pos)}</span>`:''}<div>${esc(x.def)}</div></button>`).join('');
  const homs=[];E.senses.forEach(x=>{let h=homs.find(y=>y.k===x.hom);if(!h){h={k:x.hom,origin:x.origin,pos:[]};homs.push(h);}let p=h.pos.find(y=>y.p===x.pos);if(!p){p={p:x.pos,s:[]};h.pos.push(p);}p.s.push(x);});
  return homs.map((h,hi)=>(homs.length>1?`<div class=khom>${esc(E.word)}<sup>${hi+1}</sup>${h.origin?` <span>${esc(h.origin)}</span>`:''}</div>`:'')
-  +h.pos.map(p=>`<div class=ps>${esc(p.p||'뜻')}</div>`+p.s.map((x,i)=>`<div class=sv><div class=ko2><b class=kn>${i+1}</b>${esc(x.def)}</div>${x.ex.slice(0,1).map(t=>`<div class="aex kex">${esc(t)}</div>`).join('')}${krRelHTML(x.rel,sa)}</div>`).join('')).join('')).join('');}
+  +h.pos.map(p=>{const rs=p.s.map(x=>krRelHTML(x.rel,sa)),same=p.s.length>1&&rs[0]&&rs.every(r=>r===rs[0]);
+  return`<div class=ps>${esc(p.p||'뜻')}</div>`+p.s.map((x,i)=>`<div class=sv><div class=ko2><b class=kn>${i+1}</b>${esc(x.def)}</div>${x.ex.slice(0,1).map(t=>`<div class="aex kex">${esc(t)}</div>`).join('')}${same?'':rs[i]}</div>`).join('')+(same?`<div class=kall><span class=gl>${esc(p.p||'')} 전체</span>${rs[0]}</div>`:'');}).join('')).join('');}
 async function krOpenWord(q){const K=S.kr;if(!K)return;K.loading=true;K.err='';K.E=null;K.title=q;renderOv();
  try{K.E=await krEntry(q);}catch(e){K.err=String(e.message||e);}
  K.loading=false;if(S.kr===K)renderOv();}
