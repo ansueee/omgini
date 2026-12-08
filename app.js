@@ -203,7 +203,7 @@ function render(){const r=S.route;S.tab=tabOf(r);const b=r.b?book(r.b):null;
  const V={shelf:vShelf,add:vAdd,book:()=>vBook(b,r.lang||'en'),cap:vCap,manual:vMan,read:()=>vRead(b),omShelf:vOmShelf,omWork:()=>vOm(b),kr:()=>vKr(b),amShelf:vAm,card:()=>vCard(S.cards.find(c=>c.id===r.c))};
  const nk=r.n+'|'+(r.b||'')+'|'+(r.lang||''),enter=S._nk!==nk;S._nk=nk;
  SC.innerHTML=V[r.n]();after(r,b);
- if(enter){SC.classList.remove('enter');void SC.offsetWidth;SC.classList.add('enter');clearTimeout(S._enT);S._enT=setTimeout(()=>SC.classList.remove('enter'),900);}}
+ if(enter){const first=!S._shown&&/Shelf$|^shelf$/.test(r.n);if(first)S._shown=true;SC.classList.remove('enter','first');void SC.offsetWidth;SC.classList.add('enter');if(first)SC.classList.add('first');clearTimeout(S._enT);S._enT=setTimeout(()=>SC.classList.remove('enter','first'),900);}}
 
 // ---------- 서재 ----------
 function sorted(){return[...S.books].sort(S.sortT?(a,c)=>a.title.localeCompare(c.title):(a,c)=>c.added-a.added);}
@@ -445,7 +445,7 @@ function renderOv(){const r=S.route,b=r.b?book(r.b):null;let h='';
  else if(S.ov==='delc'){const nc=S.cards.filter(c=>c.bookId===b.id).length,ns=b.scraps.length,nm=Object.values(b.notes).filter(x=>(x||'').trim()).length;
   h=`<div class=scrim data-a=closeOvR></div><div class=dlg><div class=dtitle>‘${esc(b.title)}’을 삭제할까?</div><div class=fnote>원서와 한글판, 단어 ${nc}개 · 스크랩 ${ns}개 · 메모 ${nm}개가 함께 지워지고 되돌릴 수 없어.</div><div class=dbtn><button data-a=delNo>취소</button><button class=dred data-a=delYes>삭제</button></div></div>`;}
  const _p=OV.querySelector('.sheet,.wpop'),_st=_p?_p.scrollTop:0,_same=S._lastOv===S.ov&&S._lastSh===S.sheet;
- OV.innerHTML=h;S._lastOv=S.ov;S._lastSh=S.sheet;
+ OV.innerHTML=h;if(!_same){const SH=['wpop','sheet','krsheet'],swap=SH.includes(S._lastOv)&&SH.includes(S.ov);OV.querySelectorAll(swap?'.kpan,.bub,.menu,.fabm,.dlg':'.sheet,.wpop,.kpan,.scrim,.bub,.menu,.fabm,.dlg').forEach(e=>e.classList.add('in'));}S._lastOv=S.ov;S._lastSh=S.sheet;
  if(_same&&_st){const n=OV.querySelector('.sheet,.wpop');if(n)n.scrollTop=_st;}}
 
 // ---------- 읽기 동작 ----------
@@ -532,11 +532,11 @@ let SD=null;
 function sdStart(el,y,head){const H=PH.getBoundingClientRect().height,st0=S.ov;if(S.ov==='wpop')S.smallH=Math.min(el.getBoundingClientRect().height,H*0.5);SD={el,y0:y,H,head,on:false,st0,pts:[{y,t:Date.now()}]};}
 function sdMove(y,ev){const d=SD;if(!d)return;const dy=y-d.y0;
  if(!d.on){if(Math.abs(dy)<6)return;const full=S.ov==='sheet'||S.ov==='krsheet';if(!(d.head||(dy<0&&!full)||(dy>0&&d.el.scrollTop<=0))){SD=null;return;}d.on=true;d.y0=y;d.h0=d.el.getBoundingClientRect().height;}
- if(ev&&ev.cancelable)ev.preventDefault();const h=Math.max(40,Math.min(d.H*0.94,d.h0-(y-d.y0)));d.el.style.transition='none';d.el.style.maxHeight='none';d.el.style.height=h+'px';d.cur=h;d.pts.push({y,t:Date.now()});if(d.pts.length>5)d.pts.shift();}
-function sdEnd(){const d=SD;SD=null;if(!d||!d.on)return;if(S.ov==='krsheet'){const a=d.pts[0],b=d.pts[d.pts.length-1],v=(b.y-a.y)/Math.max(1,b.t-a.t),h=d.cur||d.h0;d.el.style.transition='height .28s cubic-bezier(.2,.85,.25,1)';if(v>0.2||h<d.h0-60){d.el.style.height='0px';setTimeout(()=>closeOv(),290);}else{d.el.style.height='';d.el.style.maxHeight='';}return;}const a=d.pts[0],b=d.pts[d.pts.length-1],v=(b.y-a.y)/Math.max(1,b.t-a.t),h=d.cur||d.h0;
+ if(ev&&ev.cancelable)ev.preventDefault();const h=Math.max(40,(()=>{const raw=d.h0-(y-d.y0),mx=d.H*0.94;return raw>mx?mx+(raw-mx)*0.2:raw;})());d.el.style.transition='none';d.el.style.maxHeight='none';d.el.style.height=h+'px';d.cur=h;d.pts.push({y,t:Date.now()});if(d.pts.length>5)d.pts.shift();}
+function sdEnd(){const d=SD;SD=null;if(!d||!d.on)return;if(S.ov==='krsheet'){const a=d.pts[0],b=d.pts[d.pts.length-1],v=(b.y-a.y)/Math.max(1,b.t-a.t),h=d.cur||d.h0;d.el.style.transition='height .32s cubic-bezier(.32,.72,0,1)';if(v>0.11||h<d.h0-60){d.el.style.height='0px';setTimeout(()=>closeOv(),290);}else{d.el.style.height='';d.el.style.maxHeight='';}return;}const a=d.pts[0],b=d.pts[d.pts.length-1],v=(b.y-a.y)/Math.max(1,b.t-a.t),h=d.cur||d.h0;
  const small=S.smallH||d.H*0.42,full=d.H*0.88;let t;
- if(v<-0.35)t=full;else if(d.st0==='sheet'&&(v>0.2||h<d.h0-50))t=0;else if(v>0.35)t=h>small+30?small:0;else t=[0,small,full].reduce((p,c)=>Math.abs(c-h)<Math.abs(p-h)?c:p);
- d.el.style.transition='height .28s cubic-bezier(.2,.85,.25,1)';d.el.style.height=t+'px';
+ if(v<-0.3)t=full;else if(d.st0==='sheet'&&(v>0.11||h<d.h0-50))t=0;else if(v>0.3)t=h>small+30?small:0;else t=[0,small,full].reduce((p,c)=>Math.abs(c-h)<Math.abs(p-h)?c:p);
+ d.el.style.transition='height .32s cubic-bezier(.32,.72,0,1)';d.el.style.height=t+'px';
  setTimeout(()=>{S.shH=null;if(!t){closeOv();return;}const want=t===full?'sheet':'wpop';if(S.ov!==want){S.ov=want;renderOv();}else{d.el.style.height=t===full?'':'';d.el.style.maxHeight='';}},290);}
 OV.addEventListener('touchstart',e=>{const el=e.target.closest('.wpop,.sheet.full');if(!el)return;sdStart(el,e.touches[0].clientY,!!e.target.closest('.hdl,.shh'));},{passive:true});
 OV.addEventListener('touchmove',e=>{if(SD)sdMove(e.touches[0].clientY,e);},{passive:false});
@@ -816,7 +816,7 @@ async function runOCR(u){let lines=[];
  CAP.loading=null;CAP.lines=lines.length?lines:['(글자를 못 읽었어 · 직접 입력해 줘)']; if(S.route.n==='cap'){saveCap();const sc=$('.body')?.scrollTop;render();if($('.body'))$('.body').scrollTop=sc;}}
 $('#fimg').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;readImg(f,u=>{CAP.img=u;CAP.lines=[];CAP.loading='사진에서 글자 읽는 중';go({n:'cap',b:CAP.b});runOCR(u);});e.target.value='';});
 $('#fcov').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;readImg(f,async u0=>{const u=await shrinkImg(u0,640,false);const ct=S.covTarget;if(ct){const b=book(ct.b);if(ct.ko){b.my.img=u;b.my.custom=true;}else b.cover.img=u;S.covTarget=null;render();S.ov='info';renderOv();}else{F.img=u;render();}});e.target.value='';});
-['click','input','change','keyup'].forEach(ev=>PH.addEventListener(ev,saveSoon));addEventListener('pagehide',saveNow);
+['click','input','change','keyup'].forEach(ev=>PH.addEventListener(ev,saveSoon));document.addEventListener('touchstart',()=>{},{passive:true});addEventListener('pagehide',saveNow);
 
 // ===== 폰: 키보드가 올라오면 앱 전체를 보이는 영역에 맞춰 줄이기 (밀려 올라가지 않게) =====
 if(window.visualViewport){const vv=visualViewport;const fit=()=>{if(innerWidth>430){PH.style.height='';PH.style.transform='';return;}
