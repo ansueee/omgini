@@ -478,3 +478,4 @@ button:active{transform:scale(.97)}
 /* 키보드가 올라오면: 포스트잇 줄 숨기고 원문·번역 칸을 넓게 */
 .kbup .posts{display:none}
 .kbup .en.ing{flex-basis:38%}
+.kpb:empty{min-height:0;padding:0 0 6px}

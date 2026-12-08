@@ -709,14 +709,14 @@ async function kpLookup(q){const P=S.kp;q=String(q||'').trim();if(!P||!q)return;
   else P.E=await krEntry(q);}catch(e){P.err=String(e.message||e);}
  P.loading=false;if(S.kp===P)kpRender();}
 function kpBody(){const P=S.kp;if(!P)return'';let h=P.stack.length?`<button class=lnk data-a=kpBack style="margin:4px 0 0">‹ ${esc(P.stack[P.stack.length-1].q)}</button>`:'';
- if(!P.q)return h+'<div class=mut style="margin-top:8px">찾을 말을 위에 적어 줘 · 영어는 영어 사전, 한글은 우리말샘</div>';
+ if(!P.q)return h;
  if(P.loading)return h+'<div class=oload><span class=spin></span>찾는 중</div>';
  if(P.err)return h+`<div class=mut style="margin-top:8px">못 가져왔어 · ${esc(P.err.slice(0,80))}</div>`;
  if(P.en){const sh=P.sh,e=sh&&sh.entry;h+=`<div class=kpw><b>${esc(sh&&sh.lem||P.q)}</b>${e&&e.ipa?`<span class=ipa>/${esc(e.ipa)}/</span>`:''}</div>`;
   return h+(sh&&sh.head?`<div class=lem>‘${esc(sh.key)}’는 사전에 없어서 <b>${esc(sh.lem)}</b> 뜻 보기</div>`:'')+(sh&&sh.offline?'<div class=mut>사전에 연결할 수 없어요 · 인터넷을 확인해 주세요</div>':dictHTML(e,'사전에 없는 말이에요.','kpGo'));}
  const E=P.E;if(E&&E.word)h+=`<div class=kpw><b>${esc(E.word)}</b>${E.pron?`<span class=ipa>[${esc(E.pron)}]</span>`:''}</div>`;
  return h+krEntryHTML(E,'kpGo')+'<div class=krsrc>출처 · 국립국어원 우리말샘</div>';}
-function vKpan(){const P=S.kp;if(!P)return'';return`<div class="kpan${COARSE?'':' k'}"><form class=kph id=kpf action="javascript:void 0"><input id=kpq class=kpin value="${esc(P.q||'')}" placeholder="찾을 말" enterkeyhint=search autocomplete=off autocapitalize=off spellcheck=false><button type=button class=kpx data-a=kpClose aria-label="닫기">×</button></form><div class=kpb>${kpBody()}</div></div>`;}
+function vKpan(){const P=S.kp;if(!P)return'';return`<div class="kpan${COARSE?'':' k'}"><form class=kph id=kpf action="javascript:void 0"><input id=kpq class=kpin value="${esc(P.q||'')}" placeholder="찾을 말 (영/한)" enterkeyhint=search autocomplete=off autocapitalize=off spellcheck=false><button type=button class=kpx data-a=kpClose aria-label="닫기">×</button></form><div class=kpb>${kpBody()}</div></div>`;}
 function kpRender(){const bd=OV.querySelector('.kpb');if(!bd||S.ov!=='kpanel'){renderOv();return;}bd.innerHTML=kpBody();const i=$('#kpq');if(i&&i.value!==S.kp.q)i.value=S.kp.q||'';}
 function onSel(){if(S.cs||S.route.n!=='read'||S.edit||S.ov==='wpop'||S.ov==='sheet')return;const rb=$('#rb'),sel=getSelection();
  if(!sel.rangeCount||sel.isCollapsed){if(S.ov==='bubble'&&!S.bubPress){S.ov=null;renderOv();}return;}
