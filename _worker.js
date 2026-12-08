@@ -216,7 +216,8 @@ export default {
             via = 'google';
           } else lastErr = 'google ' + r.status;
         } catch (e) { lastErr = 'google ' + e.message; }
-        if (!items.length) {
+        for (let tryN = 0; tryN < 2 && !items.length; tryN++) {
+          if (tryN) await new Promise(res => setTimeout(res, 600));
           try {
             const r = await fetch('https://openlibrary.org/search.json?limit=15&fields=title,subtitle,author_name,publisher,first_publish_year,cover_i&q=' + encodeURIComponent(q), { headers: { 'User-Agent': 'omgini (student project)' } });
             if (r.ok) {

@@ -754,8 +754,8 @@ const A={
  setCov:t=>{const b=book(S.route.b),ko=S.route.lang==='ko';if(ko){b.my.color=t.dataset.c;b.my.img=null;b.my.custom=true;}else{b.cover.color=t.dataset.c;b.cover.img=null;}renderOv();},
  infoAlbum:()=>{S.covTarget={b:S.route.b,ko:S.route.lang==='ko'};$('#fcov').click();},
  search:async()=>{const q=F.q.trim();if(!q){toast('검색어를 적어 주세요');return;}F.res=null;F.searching=true;render();const{items,err}=await bookSearch(q);
-  F.searching=false;F.res=items.map(x=>({...x,color:'#e9e5df'}));if(!items.length&&err)toast('검색 실패 ·'+err.slice(0,70));render();},
- isearch:async()=>{const inp=$('#iq'),q=(inp&&inp.value||'').trim();if(!q){toast('검색어를 적어 주세요');return;}S.iq=q;S.ires=null;S.isearching=true;renderOv();const{items,err}=await bookSearch(q);S.isearching=false;S.ires=items;if(!items.length)toast(err?'검색 실패 ·'+err.slice(0,70):'검색 결과가 없어요');renderOv();},
+  F.searching=false;F.res=items.map(x=>({...x,color:'#e9e5df'}));if(!items.length)toast(err?'책 정보 검색이 잠시 붐벼요 · 잠시 뒤 다시 찾거나 직접 적어 주세요':'검색 결과가 없어요');render();},
+ isearch:async()=>{const inp=$('#iq'),q=(inp&&inp.value||'').trim();if(!q){toast('검색어를 적어 주세요');return;}S.iq=q;S.ires=null;S.isearching=true;renderOv();const{items,err}=await bookSearch(q);S.isearching=false;S.ires=items;if(!items.length)toast(err?'책 정보 검색이 잠시 붐벼요 · 잠시 뒤 다시 찾아 주세요':'검색 결과가 없어요');renderOv();},
  ipick:t=>{const b=book(S.route.b),x=(S.ires||[])[+t.dataset.i];if(!x)return;b.title=x.title||b.title;b.author=x.author||b.author;b.pub=x.pub||b.pub;if(x.img)b.cover.img=x.img;S.ires=null;S.iq='';saveSoon();render();S.ov='info';renderOv();toast('책 정보를 바꿨어요');},
  iclose:()=>{S.ires=null;renderOv();},
  closeRes:()=>{F.res=null;render();},
