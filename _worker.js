@@ -165,7 +165,7 @@ export default {
         return json({ title: b.title, author: (b.authors || []).map(x => x.name.split(', ').reverse().join(' ')).join(', '), img: f['image/jpeg'] || '', text });
       }
 
-      if (url.pathname === '/api/kr/search' || url.pathname === '/api/kr/view') {
+      if (url.pathname === '/api/kr/search' || url.pathname === '/api/kr/view' || url.pathname === '/api/kr/raw') {
         // 우리말샘 (국립국어원, CC BY-SA 2.0 KR)
         if (!env.URIMAL_KEY) return json({ error: 'no key' }, 503);
         const arr = x => Array.isArray(x) ? x : (x == null ? [] : [x]);
@@ -183,6 +183,13 @@ export default {
           const items = [];
           arr(j.channel && j.channel.item).forEach(it => arr(it.sense).forEach(se => items.push({ word: clean(it.word), sup: it.sup_no || '', code: se.target_code, pos: se.pos || '', def: clean(se.definition), type: se.type || '' })));
           return json({ items });
+        }
+        if (url.pathname === '/api/kr/raw') {
+          // 점검용: 우리말샘 원본 응답 그대로 (키는 지움)
+          const c = (url.searchParams.get('code') || '').replace(/\D/g, ''), q = url.searchParams.get('q') || '', m = url.searchParams.get('m') || 'exact';
+          const u = c ? `${base}view?key=${env.URIMAL_KEY}&req_type=json&method=target_code&q=${c}` : `${base}search?key=${env.URIMAL_KEY}&req_type=json&part=word&advanced=y&method=${m}&num=10&q=${encodeURIComponent(q)}`;
+          const r = await fetch(u);
+          return new Response((await r.text()).split(env.URIMAL_KEY).join('KEY'), { status: r.status, headers: { 'content-type': 'application/json; charset=utf-8' } });
         }
         const code = (url.searchParams.get('code') || '').replace(/\D/g, '');
         if (!code) return json({ error: 'bad code' }, 400);
