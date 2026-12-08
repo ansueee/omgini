@@ -117,6 +117,24 @@ function seedLibAll(){if(typeof LIB==='undefined')return;const isA=b=>/alice/i.t
  const hadA=keep.length>0;S.books=keep;S.cards=S.cards.filter(c=>!gone.has(c.bookId));
  LIB.forEach(o=>{if(/alice/i.test(o.title)&&hadA)return;seedLib(o);});
  [...LIB].reverse().forEach(o=>{const b=S.books.find(b=>/alice/i.test(o.title)?/alice/i.test(b.title):b.title===o.title);if(b)b.added=U++;});}
+
+// ===== 표지 사진 범위 고르기: 2:3 틀 안에서 끌어서 옮기고, 두 손가락·슬라이더로 확대 =====
+const CFW=240,CFH=360;
+function openCrop(u,ok,no){const im=new Image();im.onload=()=>{S.crop={u,iw:im.width,ih:im.height,z:1,x:0,y:0,ok,no};cropClamp(true);S.ov='crop';renderOv();bindCrop();};im.src=u;}
+function cropBase(){const c=S.crop;return Math.max(CFW/c.iw,CFH/c.ih);}
+function cropClamp(center){const c=S.crop,k=cropBase()*c.z,w=c.iw*k,h=c.ih*k;if(center){c.x=(CFW-w)/2;c.y=(CFH-h)/2;}c.x=Math.min(0,Math.max(CFW-w,c.x));c.y=Math.min(0,Math.max(CFH-h,c.y));}
+function cropPaint(){const c=S.crop,i=$('#cimg');if(!c||!i)return;const k=cropBase()*c.z;i.style.width=c.iw*k+'px';i.style.height=c.ih*k+'px';i.style.transform=`translate(${c.x}px,${c.y}px)`;const z=$('#czoom');if(z&&document.activeElement!==z)z.value=c.z;}
+function cropZoom(z,cx=CFW/2,cy=CFH/2){const c=S.crop,k0=cropBase()*c.z;c.z=Math.min(4,Math.max(1,z));const k1=cropBase()*c.z;c.x=cx-(cx-c.x)*k1/k0;c.y=cy-(cy-c.y)*k1/k0;cropClamp();cropPaint();}
+function bindCrop(){const fr=$('#cfr');if(!fr)return;cropPaint();const P=new Map();let d0=0,z0=1;
+ const pos=e=>{const r=fr.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};};
+ fr.addEventListener('pointerdown',e=>{fr.setPointerCapture(e.pointerId);P.set(e.pointerId,pos(e));if(P.size===2){const[a,b]=[...P.values()];d0=Math.hypot(a.x-b.x,a.y-b.y);z0=S.crop.z;}});
+ fr.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;const p=pos(e),o=P.get(e.pointerId);P.set(e.pointerId,p);const c=S.crop;
+  if(P.size===1){c.x+=p.x-o.x;c.y+=p.y-o.y;cropClamp();cropPaint();}
+  else if(P.size===2){const[a,b]=[...P.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(d0)cropZoom(z0*d/d0,(a.x+b.x)/2,(a.y+b.y)/2);}});
+ const up=e=>{P.delete(e.pointerId);if(P.size<2)d0=0;};fr.addEventListener('pointerup',up);fr.addEventListener('pointercancel',up);
+ fr.addEventListener('wheel',e=>{e.preventDefault();const p=pos(e);cropZoom(S.crop.z*(e.deltaY<0?1.08:1/1.08),p.x,p.y);},{passive:false});
+ const z=$('#czoom');if(z)z.addEventListener('input',()=>cropZoom(+z.value));}
+function cropOut(){const c=S.crop,k=cropBase()*c.z,cv=document.createElement('canvas');cv.width=640;cv.height=960;const x=cv.getContext('2d'),im=$('#cimg');x.drawImage(im,-c.x/k,-c.y/k,CFW/k,CFH/k,0,0,640,960);return cv.toDataURL('image/jpeg',.86);}
 // ===== 예시 책: 오 헨리 「크리스마스 선물」 (퍼블릭 도메인) + 단어장·스크랩·메모 =====
 function seedMagi(){if(typeof MAGI==='undefined')return;const b=mkBook({title:'The Gift of the Magi',author:'O. Henry',pub:'1905',color:'#1F5A7A'});
  MAGI.forEach(([n,sub,paras])=>addParas(b,n,sub,paras));
@@ -459,8 +477,9 @@ function renderOv(){const r=S.route,b=r.b?book(r.b):null;let h='';
  else if(S.ov==='bgMenu')h=`<div class=scrim data-a=closeOvR></div><div class=sheet><div class=hdl></div><div class=dtitle>내지 배경 색</div><div class=sw style="justify-content:center;margin-top:18px">${BG.map(c=>`<button class="swc ${b.my.bg===c?'on':''}" style="background:${c}" data-a=setBg data-c="${c}"></button>`).join('')}</div><button class=cta data-a=closeOvR>완료</button></div>`;
  else if(S.ov==='info'){const ko=r.lang==='ko';h=`<div class=scrim data-a=closeOvR></div><div class=sheet><div class=hdl></div><div class=dtrow><div class=dtitle>${ko?'한글판 정보':'원서 정보'}</div><button class=delt data-a=delAsk>책 삭제</button></div><div class=dprev id=dprev>${ko?myCover(b):coverHTML(b)}</div>${ko?'':`<div class=fl>책 다시 검색</div><div class=srow><input class=in id=iq placeholder="제목이나 저자로 검색" value="${esc(S.iq||'')}" enterkeyhint=search><button class="sbtn on" data-a=isearch>검색</button></div>${S.isearching?'<div class=oload><span class=spin></span>찾는 중</div>':''}${S.ires?`<div class=res>${S.ires.map((x,i)=>`<div class=ri data-a=ipick data-i=${i}><div class=rc style="background:#e9e5df;${x.img?`background-image:url(${x.img});background-size:cover;background-position:center`:''}"></div><div><div class=rt>${esc(x.title)}</div><div class=ra>${esc(x.author)}${x.pub?' · '+esc(x.pub):''}</div></div></div>`).join('')}</div><button class=lnk data-a=iclose>검색 닫기</button>`:''}`}
   <div class=fl>표지</div><div class=sw>${CV.map(c=>`<button class="swc ${(ko?b.my.color:b.cover.color)===c&&!(ko?b.my.img:b.cover.img)?'on':''}" style="background:${c}" data-a=setCov data-c="${c}"></button>`).join('')}<button class=pl data-a=infoAlbum style="padding:5px 12px;font-size:12px">앨범에서 선택</button></div>
-  ${ko?`<div class=fl>한글 제목</div><input class=in data-g=title value="${esc(b.my.title)}" placeholder="내 책 제목"><div class=fl>옮긴이</div><input class=in data-g=tr value="${esc(b.my.tr)}">`:`<div class=fl>제목</div><input class=in data-g=title value="${esc(b.title)}"><div class=fl>저자</div><input class=in data-g=author value="${esc(b.author)}"><div class=fl>출판사</div><input class=in data-g=pub value="${esc(b.pub)}">`}
+  ${ko?`<div class=fl>제목</div><input class=in data-g=title value="${esc(b.my.title)}" placeholder="${esc(b.title)}"><div class=fl>옮긴이</div><input class=in data-g=tr value="${esc(b.my.tr)}">`:`<div class=fl>제목</div><input class=in data-g=title value="${esc(b.title)}"><div class=fl>저자</div><input class=in data-g=author value="${esc(b.author)}"><div class=fl>출판사</div><input class=in data-g=pub value="${esc(b.pub)}">`}
   <button class=cta data-a=closeOvR>완료</button></div>`;}
+ else if(S.ov==='crop')h=`<div class=scrim></div><div class=crop><div class=dtitle>표지에 보일 부분</div><div class=cfr id=cfr><img id=cimg src="${S.crop.u}" draggable=false alt=""></div><div class=czr><span>−</span><input type=range id=czoom min=1 max=4 step=.01 value="${S.crop.z}"><span>+</span></div><div class=fnote>끌어서 옮기고, 두 손가락으로 벌려 확대해요</div><div class=dbtn><button data-a=cropNo>취소</button><button class=dok data-a=cropOk>완료</button></div></div>`;
  else if(S.ov==='kpanel')h=vKpan();
  else if(S.ov==='krsheet')h=vKrSheet();
  else if(S.ov==='delc'){const nc=S.cards.filter(c=>c.bookId===b.id).length,ns=b.scraps.length,nm=Object.values(b.notes).filter(x=>(x||'').trim()).length;
@@ -739,6 +758,8 @@ const A={
  rmenu:()=>{S.ov='rmenu';renderOv();},
  edit:()=>{S.edit=true;closeOv(true);render();},
  editSave:()=>{const b=book(S.route.b);SC.querySelectorAll('.ed').forEach(t=>{const ch=b.chs.find(x=>x.n===+t.dataset.n);if(ch)ch.paras=t.value.split(/\n+/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);});build(b);S.edit=false;render();toast('원문을 고쳤어요');},
+ cropOk:()=>{const c=S.crop,u=cropOut();S.crop=null;c.ok(u);},
+ cropNo:()=>{const c=S.crop;S.crop=null;c.no();},
  memo:()=>{{const b=book(S.route.b);if(b&&S.medit)mEnd(b);}S.memo=!S.memo;S.medit=null;closeOv(true);render();if(S.memo)A.mAdd();},
  selMemo:()=>{const b=book(S.route.b),sid=b.toks[S.sel.from].sid;getSelection().removeAllRanges();csClear();closeOv(true);if(S.medit)mEnd(b);S.memo=true;S.medit=null;if(b.notes[sid]==null)b.notes[sid]='';render();mEdit(b,sid);},
  mAdd:()=>{const b=book(S.route.b);if(S.medit)mEnd(b);const sid=b.pos||(b.sents[0]&&b.sents[0].sid);if(!sid)return;if(b.notes[sid]==null)b.notes[sid]='';mEdit(b,sid);},
@@ -859,7 +880,7 @@ async function runOCR(u){let lines=[];
  if(!lines.length){try{CAP.loading='사진에서 글자 읽는 중 (처음엔 10초쯤 걸려요)';if(S.route.n==='cap')render();await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');const g=await shrinkImg(u,2000,true);const{data}=await Tesseract.recognize(g,'eng');lines=cleanLines(data.text).filter(x=>/[A-Za-z]{2}/.test(x));}catch(e){lines=['(OCR을 불러오지 못했어요 · 인터넷을 확인해 주세요)'];}}
  CAP.loading=null;CAP.lines=lines.length?lines:['(글자를 읽지 못했어요 · 직접 입력해 주세요)']; if(S.route.n==='cap'){saveCap();const sc=$('.body')?.scrollTop;render();if($('.body'))$('.body').scrollTop=sc;}}
 $('#fimg').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;readImg(f,u=>{CAP.img=u;CAP.lines=[];CAP.loading='사진에서 글자 읽는 중';go({n:'cap',b:CAP.b});runOCR(u);});e.target.value='';});
-$('#fcov').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;readImg(f,async u0=>{const u=await shrinkImg(u0,640,false);const ct=S.covTarget;if(ct){const b=book(ct.b);if(ct.ko){b.my.img=u;b.my.custom=true;}else b.cover.img=u;S.covTarget=null;render();S.ov='info';renderOv();}else{F.img=u;render();}});e.target.value='';});
+$('#fcov').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;readImg(f,async u0=>{const u1=await shrinkImg(u0,1600,false);const ct=S.covTarget;openCrop(u1,u=>{if(ct){const b=book(ct.b);if(ct.ko){b.my.img=u;b.my.custom=true;}else b.cover.img=u;S.covTarget=null;render();S.ov='info';renderOv();}else{F.img=u;S.ov=null;render();renderOv();}},()=>{if(ct){S.covTarget=null;S.ov='info';renderOv();}else{S.ov=null;renderOv();}});});e.target.value='';});
 ['click','input','change','keyup'].forEach(ev=>PH.addEventListener(ev,saveSoon));document.addEventListener('touchstart',()=>{},{passive:true});addEventListener('pagehide',saveNow);
 
 // ===== 폰: 키보드가 올라오면 앱 전체를 보이는 영역에 맞춰 줄이기 (밀려 올라가지 않게) =====
