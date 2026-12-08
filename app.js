@@ -550,28 +550,16 @@ async function krEntry(q){q=String(q||'').trim();if(KRC.e[q])return KRC.e[q];
  const vs=await Promise.all(codes.slice(0,12).map(c=>krView(c).catch(()=>null)));
  const senses=[],seen=new Set();let pron='';
  codes.forEach((c,i)=>{const v=vs[i],base=mine.filter(x=>x.code===c);if(v&&v.pron&&!pron)pron=v.pron;
-  const list=v&&v.senses&&v.senses.length?v.senses.map(se=>({pos:se.pos||base[0].pos,def:se.def,ex:se.ex||[],rel:se.rel||[]})):base.map(x=>({pos:x.pos,def:x.def,ex:[],rel:[]}));
+  const list=v&&v.senses&&v.senses.length?v.senses.map(se=>({pos:se.pos||base[0].pos,def:se.def,ex:se.ex||[]})):base.map(x=>({pos:x.pos,def:x.def,ex:[]}));
   const origin=v&&v.origin||base[0].origin||'',hom=v&&v.group||origin;
   list.forEach(x=>{if(!x.def||seen.has(x.def))return;seen.add(x.def);senses.push({...x,origin,hom});});});
  const E={q,guess,word:pick,pron,senses};KRC.e[q]=E;return E;}
-const KR_HIDE=['방언','옛말'];
-// ? = 글자 하나, * = 글자 여러 개 (우리말샘 찾기 도우미처럼)
-async function krPattern(q){const lit=q.split(/[?*]+/).filter(Boolean);if(!lit.length)return{q,none:true};
- const re=new RegExp('^'+q.replace(/[.+^${}()|[\]\\]/g,'\\$&').replace(/\?/g,'.').replace(/\*/g,'.*')+'$');
- let m,qq;if(!/^[?*]/.test(q)){m='start';qq=lit[0];}else if(!/[?*]$/.test(q)){m='end';qq=lit[lit.length-1];}else{m='include';qq=[...lit].sort((a,b)=>b.length-a.length)[0];}
- const items=(await krSearch(qq,m)).filter(x=>(!x.type||x.type==='일반어')&&re.test(krWord(x.word)));
- const words=[...new Set(items.map(x=>krWord(x.word)))];if(!words.length)return{q,none:true};
- return{q,pat:true,list:words.slice(0,40).map(w=>{const x=items.find(y=>krWord(y.word)===w);return{word:w,pos:x.pos,def:x.def};})};}
-function krRelHTML(rel,sa){if(!rel||!rel.length)return'';const g={};rel.forEach(x=>{if(KR_HIDE.includes(x.type))return;const w=krWord(x.word),t=x.type||'관련어';g[t]=g[t]||[];if(w&&!g[t].includes(w))g[t].push(w);});
- const ord=['비슷한말','반대말','상위어','하위어','본말','준말'];
- return Object.keys(g).sort((a,b)=>((ord.indexOf(a)+1)||9)-((ord.indexOf(b)+1)||9)).map(t=>`<div class="syn ksyn">${t==='비슷한말'?'':`<span class=gl>${esc(t)}</span>`}${g[t].map(w=>`<button data-a=${sa} data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>`).join('');}
 function krEntryHTML(E,sa){if(!E)return'';
  if(E.none)return`<div class=mut>${/[?*]/.test(E.q||'')?'맞는 말이 없어 · ?는 글자 하나, *는 글자 여러 개':'우리말샘에 없는 말이야.'}</div>`;
  if(E.list)return`<div class=sl>${E.pat?`‘${esc(E.q)}’에 맞는 말 ${E.list.length}개`:E.guess?`‘${esc(E.guess)}’로 시작하는 말`:'어떤 말을 찾았어?'}</div>`+E.list.map(x=>`<button class=krrow data-a=${sa} data-w="${esc(x.word)}"><b>${esc(x.word)}</b>${x.pos?` <span class=kpos>${esc(x.pos)}</span>`:''}<div>${esc(x.def)}</div></button>`).join('');
  const homs=[];E.senses.forEach(x=>{let h=homs.find(y=>y.k===x.hom);if(!h){h={k:x.hom,origin:x.origin,pos:[]};homs.push(h);}let p=h.pos.find(y=>y.p===x.pos);if(!p){p={p:x.pos,s:[]};h.pos.push(p);}p.s.push(x);});
  return homs.map((h,hi)=>(homs.length>1?`<div class=khom>${esc(E.word)}<sup>${hi+1}</sup>${h.origin?` <span>${esc(h.origin)}</span>`:''}</div>`:'')
-  +h.pos.map(p=>{const rs=p.s.map(x=>krRelHTML(x.rel,sa)),same=p.s.length>1&&rs[0]&&rs.every(r=>r===rs[0]);
-  return`<div class=ps>${esc(p.p||'뜻')}</div>`+p.s.map((x,i)=>`<div class=sv><div class=ko2><b class=kn>${i+1}</b>${esc(x.def)}</div>${x.ex.slice(0,1).map(t=>`<div class="aex kex">${esc(t)}</div>`).join('')}${same?'':rs[i]}</div>`).join('')+(same?`<div class=kall><span class=gl>${esc(p.p||'')} 전체</span>${rs[0]}</div>`:'');}).join('')).join('');}
+  +h.pos.map(p=>`<div class=ps>${esc(p.p||'뜻')}</div>`+p.s.map((x,i)=>`<div class=sv><div class=ko2><b class=kn>${i+1}</b>${esc(x.def)}</div>${x.ex.slice(0,1).map(t=>`<div class="aex kex">${esc(t)}</div>`).join('')}</div>`).join('')).join('')).join('');}
 async function krOpenWord(q){const K=S.kr;if(!K)return;K.loading=true;K.err='';K.E=null;K.title=q;renderOv();
  try{K.E=await krEntry(q);}catch(e){K.err=String(e.message||e);}
  K.loading=false;if(S.kr===K)renderOv();}

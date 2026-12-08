@@ -200,7 +200,6 @@ export default {
           no: se.sense_no, pos: se.pos || '', type: se.type || '', def: clean(se.definition || se.definition_original),
           // 출전이 있는 용례는 원저작자 권리라 빼고, 출전 없는 용례만
           ex: arr(se.example_info).filter(e => !e.source).map(e => clean(String(e.example || '').replace(/[{}]/g, ''))).filter(Boolean).slice(0, 2),
-          rel: arr(se.relation_info).map(x => ({ word: clean(x.word).replace(/\d+$/, ''), type: x.type || '', code: x.link_target_code || ((String(x.link || '').match(/sense_no=(\d+)/) || [])[1] || '') })).filter(x => x.word),
         }));
         return json({ code, group: String(it.group_code || ''), word: clean(wi.word), pron: pr, origin, senses });
       }
