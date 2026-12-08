@@ -256,3 +256,23 @@ input,textarea{font:inherit;color:inherit}
 .krcs{display:flex;flex-direction:column;gap:6px}.krc{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:10px 12px;border-radius:12px;background:#f6f4f1}.krc b{font-family:'Noto Serif KR',serif;font-size:15px}.krc span{font-size:12px;color:#6f6a64;line-height:1.5;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .krrow{display:block;width:100%;text-align:left;padding:12px 2px;border-bottom:.5px solid #e3dfda}.krrow b{font-family:'Noto Serif KR',serif;font-size:16px}.krrow div{font-size:13px;color:#55504b;line-height:1.55;margin-top:3px}
 .krsrc{font-size:10.5px;color:#a9a49e;margin-top:22px;text-align:center}
+/* 옮기는 중 사전 버튼 · 키보드 위 패널 */
+.edsrch{position:absolute;right:94px;bottom:14px;z-index:3;width:38px;height:38px;border-radius:50%;background:#fff;color:#2a2826;display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.16),0 0 0 1px #e8e4df}
+.edsrch.k{bottom:276px}
+.kpan{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.14);display:flex;flex-direction:column;max-height:48%}
+.kpan.k{bottom:262px}
+.kph{display:flex;align-items:center;gap:8px;padding:10px 14px 6px;flex:none}
+.kpin{flex:1;min-width:0;border:0;background:#f3f1ee;border-radius:10px;padding:8px 12px;font-size:16px;outline:none;font-family:inherit;color:#2a2826}
+.kpx{width:32px;height:32px;border-radius:50%;font-size:22px;line-height:1;color:#77716b;flex:none}
+.kpb{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 18px 16px;min-height:56px}
+.kpw{font-family:'Source Serif 4','Noto Serif KR',serif;font-size:19px;margin:6px 0 0}
+.ipa{font-size:13px;color:#8a8580;margin-left:6px;font-weight:400}
+/* 우리말샘: 영어 사전과 같은 모양 */
+.khom{font-family:'Noto Serif KR',serif;font-size:16px;font-weight:700;margin:18px 0 0}
+.khom sup{font-size:10px;margin-left:1px}.khom span{font-size:12px;color:#8a8580;font-weight:400}
+.kn{font-weight:700;margin-right:7px;font-size:13px}
+.kex{font-family:'Noto Serif KR',serif;font-style:normal}
+.ksyn button{font-family:'Noto Serif KR',serif}
+.syn .gl{font-size:11px;color:#9a958f;margin-right:2px}
+/* 한글 읽기에서 고치기 */
+.ked{outline:none;border-bottom:1px dashed rgba(127,127,127,.5);-webkit-user-select:text;user-select:text}

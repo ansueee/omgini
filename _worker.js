@@ -88,15 +88,55 @@ export default {
       }
 
       if (url.pathname === '/api/gsearch') {
-        // 고전 원서(프로젝트 구텐베르크) 검색 — Gutendex
+        // 고전 원서(프로젝트 구텐베르크) 검색 — Gutendex가 자주 멈춰서(503) 구텐베르크 본 사이트로 넘어가기
         const q = (url.searchParams.get('q') || '').trim().slice(0, 120);
         if (!q) return json({ items: [] });
-        const r = await fetch('https://gutendex.com/books?languages=en&search=' + encodeURIComponent(q), { headers: { 'User-Agent': 'omgini (student project)' } });
-        if (!r.ok) return json({ items: [], err: 'gutendex ' + r.status });
-        const j = await r.json();
-        const items = (j.results || []).filter(b => Object.keys(b.formats || {}).some(k => k.startsWith('text/plain'))).slice(0, 15)
-          .map(b => ({ id: b.id, title: b.title, author: (b.authors || []).map(a => a.name.split(', ').reverse().join(' ')).join(', '), img: (b.formats || {})['image/jpeg'] || '', dl: b.download_count || 0 }));
-        return json({ items });
+        const why = [];
+        const name = n => String(n || '').split(', ').reverse().join(' ');
+        // 1) Gutendex (6초 안에 답 없으면 포기)
+        try {
+          const r = await fetch('https://gutendex.com/books?languages=en&search=' + encodeURIComponent(q), { headers: { 'User-Agent': 'omgini (student project)' }, signal: AbortSignal.timeout(6000) });
+          if (r.ok) {
+            const j = await r.json();
+            const items = (j.results || []).filter(b => Object.keys(b.formats || {}).some(k => k.startsWith('text/plain'))).slice(0, 15)
+              .map(b => ({ id: b.id, title: b.title, author: (b.authors || []).map(a => name(a.name)).join(', '), img: (b.formats || {})['image/jpeg'] || '', dl: b.download_count || 0 }));
+            if (items.length) return json({ items, via: 'gutendex' });
+            why.push('gutendex 0');
+          } else why.push('gutendex ' + r.status);
+        } catch (e) { why.push('gutendex ' + (e.name === 'TimeoutError' ? '시간 초과' : e.message)); }
+        // 2) 구텐베르크 본 사이트 검색 (OPDS 목록 → 안 되면 HTML 검색 결과)
+        const GH = { 'User-Agent': 'Mozilla/5.0 (omgini student project)' };
+        const cover = id => `https://www.gutenberg.org/cache/epub/${id}/pg${id}.cover.medium.jpg`;
+        const unx = t => String(t || '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/\s+/g, ' ').trim();
+        try {
+          const r = await fetch('https://www.gutenberg.org/ebooks/search.opds/?sort_order=downloads&query=' + encodeURIComponent(q), { headers: GH, signal: AbortSignal.timeout(8000) });
+          if (r.ok) {
+            const x = await r.text(), items = [], seen = new Set();
+            for (const m of x.matchAll(/<entry>([\s\S]*?)<\/entry>/g)) {
+              const e = m[1], id = +((e.match(/<id>[^<]*\/ebooks\/(\d+)/) || [])[1] || 0);
+              if (!id || seen.has(id)) continue; seen.add(id);
+              items.push({ id, title: unx((e.match(/<title[^>]*>([\s\S]*?)<\/title>/) || [])[1]), author: unx((e.match(/<content[^>]*>([\s\S]*?)<\/content>/) || [])[1]).replace(/^by\s+/i, ''), img: cover(id), dl: 0 });
+              if (items.length >= 15) break;
+            }
+            if (items.length) return json({ items, via: 'gutenberg' });
+            why.push('gutenberg 0');
+          } else why.push('gutenberg ' + r.status);
+        } catch (e) { why.push('gutenberg ' + e.message); }
+        try {
+          const r = await fetch('https://www.gutenberg.org/ebooks/search/?sort_order=downloads&query=' + encodeURIComponent(q), { headers: GH, signal: AbortSignal.timeout(8000) });
+          if (r.ok) {
+            const x = await r.text(), items = [], seen = new Set();
+            for (const m of x.matchAll(/<li class="booklink">([\s\S]*?)<\/li>/g)) {
+              const e = m[1], id = +((e.match(/href="\/ebooks\/(\d+)"/) || [])[1] || 0);
+              if (!id || seen.has(id)) continue; seen.add(id);
+              items.push({ id, title: unx((e.match(/<span class="title">([\s\S]*?)<\/span>/) || [])[1]), author: unx((e.match(/<span class="subtitle">([\s\S]*?)<\/span>/) || [])[1]), img: cover(id), dl: 0 });
+              if (items.length >= 15) break;
+            }
+            if (items.length) return json({ items, via: 'gutenberg-html' });
+            why.push('gutenberg-html 0');
+          } else why.push('gutenberg-html ' + r.status);
+        } catch (e) { why.push('gutenberg-html ' + e.message); }
+        return json({ items: [], err: why.some(w => / 0$/.test(w)) ? '결과 없음' : why.join(' / ') });
       }
 
       if (url.pathname === '/api/gtext') {
@@ -105,7 +145,7 @@ export default {
         if (!id) return json({ error: 'bad id' }, 400);
         // 책 정보 (실패해도 본문은 따로 시도)
         let b = {}, f = {};
-        try { const m = await fetch('https://gutendex.com/books/' + id, { headers: { 'User-Agent': 'omgini (student project)' } }); if (m.ok) { b = await m.json(); f = b.formats || {}; } } catch (e) {}
+        try { const m = await fetch('https://gutendex.com/books/' + id, { headers: { 'User-Agent': 'omgini (student project)' }, signal: AbortSignal.timeout(4000) }); if (m.ok) { b = await m.json(); f = b.formats || {}; } } catch (e) {}
         const key = ['text/plain; charset=utf-8', 'text/plain; charset=us-ascii', 'text/plain'].find(k => f[k]) || Object.keys(f).find(k => k.startsWith('text/plain'));
         // 본문: 구텐베르크 본 서버 → 미러 서버 순서로
         const urls = [key && f[key].replace('http://', 'https://'), `https://www.gutenberg.org/cache/epub/${id}/pg${id}.txt`, `https://www.gutenberg.org/ebooks/${id}.txt.utf-8`,
@@ -136,12 +176,12 @@ export default {
           const method = ['exact', 'start', 'include'].includes(url.searchParams.get('m')) ? url.searchParams.get('m') : 'exact';
           const target = url.searchParams.get('t') === 'def' ? 9 : 1;
           if (!q) return json({ items: [] });
-          const r = await fetch(`${base}search?key=${env.URIMAL_KEY}&req_type=json&part=word&advanced=y&target=${target}&method=${method}&num=30&q=${encodeURIComponent(q)}`);
+          const r = await fetch(`${base}search?key=${env.URIMAL_KEY}&req_type=json&part=word&advanced=y&target=${target}&method=${method}&num=50&q=${encodeURIComponent(q)}`);
           const txt = await r.text();
           let j; try { j = JSON.parse(txt); } catch (e) { return json({ error: 'urimal ' + r.status + ' ' + txt.slice(0, 120) }, 502); }
           if (j.error) return json({ error: 'urimal ' + (j.error.error_code || '') + ' ' + (j.error.message || '') }, 502);
           const items = [];
-          arr(j.channel && j.channel.item).forEach(it => arr(it.sense).forEach(se => items.push({ word: clean(it.word), code: se.target_code, pos: se.pos || '', def: clean(se.definition), type: se.type || '' })));
+          arr(j.channel && j.channel.item).forEach(it => arr(it.sense).forEach(se => items.push({ word: clean(it.word), sup: it.sup_no || '', code: se.target_code, pos: se.pos || '', def: clean(se.definition), type: se.type || '' })));
           return json({ items });
         }
         const code = (url.searchParams.get('code') || '').replace(/\D/g, '');
