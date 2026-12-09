@@ -972,7 +972,7 @@ async function bookSearch(q){let items=[],err='';
    async()=>{const r=await fetch('https://openlibrary.org/search.json?limit=15&fields=title,subtitle,author_name,publisher,first_publish_year,cover_i&q='+encodeURIComponent(q));if(!r.ok){err+=' / ol'+r.status;return[];}return ol(await r.json());}];
   // 셋을 동시에 보내고 결과가 먼저 오는 쪽을 바로 씀 · 같은 검색은 이 기기에 기억
   const ck='bs:'+q.toLowerCase();try{const c=JSON.parse(sessionStorage.getItem(ck)||'null');if(c&&c.length)return{items:c,err:''};}catch(e){}
-  try{items=await Promise.any(tries.map(t=>t().then(x=>{if(!x.length)throw 0;return x;})));}catch(e){items=[];}
+  try{items=await tries[0]();}catch(e){items=[];}if(!items.length){try{items=await Promise.any(tries.slice(1).map(t=>t().then(x=>{if(!x.length)throw 0;return x;})));}catch(e){items=[];}}
   if(items.length)try{sessionStorage.setItem(ck,JSON.stringify(items));}catch(e){}
   return{items,err};}
 async function runOCR(u){let lines=[];
