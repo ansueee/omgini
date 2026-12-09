@@ -103,7 +103,8 @@ async function ensureAlts(key,phrase,sentence){if(ALT[key]||CACHE.alt[key])retur
 // 저장 (IndexedDB · 이 기기 브라우저 안)
 const DB={o:null,open(){return this.o||(this.o=new Promise((res,rej)=>{const r=indexedDB.open('omgini',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}));},
  async get(k){const d=await this.open();return new Promise(res=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(null);});},
- async set(k,v){const d=await this.open();return new Promise(res=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>res();});}};
+ async set(k,v){const d=await this.open();return new Promise(res=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>res();});},
+ async setMany(m,del=[]){const d=await this.open();return new Promise(res=>{const t=d.transaction('kv','readwrite'),os=t.objectStore('kv');for(const[k,v]of m)os.put(v,k);for(const k of del)os.delete(k);t.oncomplete=()=>res();t.onerror=()=>res();});}};
 let saveT;function saveSoon(){clearTimeout(saveT);saveT=setTimeout(saveNow,700);}
 
 function seedLib(o){const b=mkBook({title:o.title,author:o.author,pub:o.pub,color:o.color,my:o.my});
@@ -184,9 +185,16 @@ function seedMagi(){if(typeof MAGI==='undefined')return;const b=mkBook({title:'T
   b.scraps.push({id:nid('s'),from:i,to:t,ch:b.toks[i].ch,text:b.toks.slice(i,t+1).map(x=>x.w).join(' '),color:b.scol[b.scraps.length%b.scol.length]});});
  MAGI_NOTES.forEach(([ph,note])=>{const st=b.sents.find(x=>x.text.includes(ph));if(st)b.notes[st.sid]=note;});
  return b;}
-let BKLOADED=false;function saveNow(){if(BKLOADED)return;try{DB.set('state2',{v:1,U,seeds:S.seeds||[],books:S.books.map(b=>{const{sents,toks,...rest}=b;return rest;}),cards:S.cards,cache:CACHE});}catch(e){}}
+let BKLOADED=false;// 저장: 책은 한 권씩 따로 · 바뀐 책만 다시 씀 (무게 줄이기)
+const SAVED=new Map();let SAVED_IDS=null;
+function bookRest(b){const{sents,toks,...rest}=b;return rest;}
+function saveNow(){if(BKLOADED)return;try{const m=[],ids=S.books.map(b=>b.id);
+ for(const b of S.books){const r=bookRest(b),j=JSON.stringify(r);if(SAVED.get(b.id)!==j){m.push(['bk:'+b.id,r]);SAVED.set(b.id,j);}}
+ const del=(SAVED_IDS||[]).filter(id=>!ids.includes(id)).map(id=>'bk:'+id);del.forEach(k=>SAVED.delete(k.slice(3)));SAVED_IDS=ids;
+ m.push(['state2',{v:2,U,seeds:S.seeds||[],ids,cards:S.cards,cache:CACHE}]);DB.setMany(m,del);}catch(e){}}
 async function loadState(){try{if(location.search.includes('reset')){await new Promise(r=>{const q=indexedDB.deleteDatabase('omgini');q.onsuccess=q.onerror=q.onblocked=()=>r();});DB.o=null;const keep=location.search.includes('sample');history.replaceState(null,'',location.pathname);if(!keep){S.books=[];S.cards=[];}return false;}
- const st=await DB.get('state2');if(st&&st.books){U=Math.max(U,st.U||0)+1;S.books=st.books;S.books.forEach(build);S.cards=st.cards||[];S.seeds=st.seeds||[];Object.assign(CACHE,st.cache||{});delete CACHE.krs;delete CACHE.krv;return true;}if(!location.search.includes('sample')){S.books=[];S.cards=[];}}catch(e){S.books=[];S.cards=[];}return false;}
+ const st=await DB.get('state2');if(st&&st.ids&&!st.books){const bs=await Promise.all(st.ids.map(id=>DB.get('bk:'+id)));st.books=bs.filter(Boolean);st.books.forEach(b=>SAVED.set(b.id,JSON.stringify(b)));SAVED_IDS=st.ids.slice();}
+ if(st&&st.books){U=Math.max(U,st.U||0)+1;S.books=st.books;S.books.forEach(build);S.cards=st.cards||[];S.seeds=st.seeds||[];Object.assign(CACHE,st.cache||{});delete CACHE.krs;delete CACHE.krv;return true;}if(!location.search.includes('sample')){S.books=[];S.cards=[];}}catch(e){S.books=[];S.cards=[];}return false;}
 
 // ---------- 데이터 ----------
 const S={route:{n:'shelf'},hist:[],books:[],cards:[],sortT:false,ov:null,sheet:null};
@@ -194,7 +202,7 @@ const book=id=>S.books.find(b=>b.id===id);
 function mkBook(o){const b={id:nid('b'),title:o.title,author:o.author||'',pub:o.pub||'',cover:{color:o.color||'#e9e5df',img:o.img||null},chs:[],ko:{},brk:{},notes:{},scraps:[],my:{title:o.my||'',tr:'쑤',color:'#2a2826',img:null,bg:'#ffffff',custom:false},pos:null,added:U++,sents:[],toks:[],scol:[...PCOL]};S.books.push(b);return b;}
 function splitS(t){t=t.replace(/\s+/g,' ').trim();const m=t.match(/[^.!?]+[.!?]+[”"’']?/g)||[];const rest=t.slice(m.join('').length).trim();const o=m.map(s=>s.trim()).filter(Boolean);if(rest)o.push(rest);for(let i=0;i<o.length-1;i++)if(/(^|[\s(“"‘'])(Mr|Mrs|Ms|Dr|St)\.$/.test(o[i])){o[i]+=' '+o[i+1];o.splice(i+1,1);i--;}return o;}
 function build(b){b.sents=[];b.toks=[];b.chs.forEach(ch=>ch.paras.forEach((pt,pi)=>splitS(pt).forEach((s,si)=>{const st={sid:`${ch.n}.${pi}.${si}`,ch:ch.n,pi,text:s,from:b.toks.length};s.split(' ').filter(Boolean).forEach(w=>b.toks.push({w,sid:st.sid,ch:ch.n}));st.to=b.toks.length-1;b.sents.push(st);})));}
-function addParas(b,n,sub,paras){let ch=b.chs.find(c=>c.n===n);if(!ch){ch={n,sub:'',paras:[]};b.chs.push(ch);b.chs.sort((a,c)=>a.n-c.n);}if(sub)ch.sub=sub;ch.paras.push(...paras);build(b);}
+function addParas(b,n,sub,paras,noBuild){let ch=b.chs.find(c=>c.n===n);if(!ch){ch={n,sub:'',paras:[]};b.chs.push(ch);b.chs.sort((a,c)=>a.n-c.n);}if(sub)ch.sub=sub;ch.paras.push(...paras);if(!noBuild)build(b);}
 const chLabel=ch=>`#${ch.n}${ch.sub?' · '+ch.sub:''}`;
 const kt=(b,sid)=>(b.ko[sid]||'').trim();
 const doneCount=b=>b.sents.filter(s=>kt(b,s.sid)).length;
@@ -204,7 +212,9 @@ function isDark(h){const n=parseInt(h.slice(1),16);return((n>>16)*299+((n>>8)&25
 function coverHTML(b){if(b.cover.img)return`<div class=cv style="background-image:url(${b.cover.img})"></div>`;return`<div class="cv gen" style="background:${b.cover.color};color:${isDark(b.cover.color)?'#fff':INK}"><span>${esc(b.title)}</span></div>`;}
 function myCover(b){if(!b.my.custom)return`<div class="cv my line"><span class=mt>${esc(b.my.title||b.title)}</span></div>`;if(b.my.img)return`<div class=cv style="background-image:url(${b.my.img})"></div>`;return`<div class="cv my" style="background:${b.my.color};color:${isDark(b.my.color)?'#fff':INK}"><span class=mt>${esc(b.my.title||'제목 없음')}</span></div>`;}
 function toast(m){TO.textContent=m;TO.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>TO.classList.remove('on'),1700);}
-function useAt(b,i){for(const c of S.cards){if(c.bookId!==b.id)continue;for(let k=0;k<c.uses.length;k++){const u=c.uses[k];if(!u.via&&i>=u.from&&i<=u.to)return{c,k};}}return null;}
+// 본문 그릴 때: 단어·스크랩 위치를 미리 한 번에 표로 (낱말마다 전체 단어장을 뒤지지 않게)
+let UIX=null;function idxFor(b){const u=new Map(),s=new Map();for(const c of S.cards){if(c.bookId!==b.id)continue;c.uses.forEach((x,k)=>{if(x.via)return;for(let i=x.from;i<=x.to;i++)if(!u.has(i))u.set(i,{c,k});});}for(const x of b.scraps)if(!s.has(x.from))s.set(x.from,x);return{b,u,s};}
+function useAt(b,i){if(UIX&&UIX.b===b)return UIX.u.get(i)||null;for(const c of S.cards){if(c.bookId!==b.id)continue;for(let k=0;k<c.uses.length;k++){const u=c.uses[k];if(!u.via&&i>=u.from&&i<=u.to)return{c,k};}}return null;}
 const cardsIn=(b,sid)=>S.cards.filter(c=>c.bookId===b.id&&c.uses.some(u=>u.sid===sid));
 
 // 샘플 책
@@ -341,13 +351,14 @@ function hdr(b,mode){const t=mode==='om'?(b.my.title||b.title)+' · 옮기는 �
  const right=S.edit?'<button class=done data-a=editSave>완료</button>':mode==='yeom'?`<button class="hmemo ${S.memo?'on':''}" data-a=memo>memo</button><button class=ib data-a=rmenu>⋯</button>`:mode==='ko'?'<button class=ib data-a=bgMenu>⋯</button>':mode==='om'&&S.ed&&COARSE?'<button class="ib hsrch" data-a=kpOpen aria-label="사전"><svg width=24 height=24 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.7 stroke-linejoin=round><path d="M5 4.5h11.5a1.5 1.5 0 0 1 1.5 1.5v14H6.5A1.5 1.5 0 0 1 5 18.5z"/><path d="M5 18.5A1.5 1.5 0 0 1 6.5 17H18"/><text x="11.5" y="13.6" text-anchor="middle" font-size="8.2" font-weight="700" fill="currentColor" stroke="none" font-family="-apple-system,sans-serif">가</text></svg></button><button class=done data-a=edDone>완료</button>':'';
  return`<div class=hd2>${S.edit?'<span style="width:10px"></span>':'<button class=ib data-a=back>‹</button>'}<div class=tt>${esc(t)} · <span id=hch>#${curCh(b)}</span></div>${right}</div>`;}
 function barHTML(b,mode){return`<div class=bar><div class=brow><span class=pidx style="text-align:left"></span><div class=mode>${[['yeom','EN'],['om','옮'],['ko','한']].map(([k,l])=>`<button class="${mode===k?'on':''}" data-a=mode data-m=${k}>${l}</button>`).join('')}</div><span class=pidx id=pidx></span></div></div>`;}
-function tokEN(b,i){const sc=b.scraps.find(x=>x.from===i),u=useAt(b,i);
+function tokEN(b,i){const sc=UIX&&UIX.b===b?UIX.s.get(i):b.scraps.find(x=>x.from===i),u=useAt(b,i);
  return`<span class="w${u?' ul':''}" data-i=${i}${u?` data-a=upop data-c=${u.c.id} data-k=${u.k}`:''}>${sc?`<i class=sq style="background:${scC(sc)}"></i>`:''}${esc(b.toks[i].w)}</span>`;}
 // 지금 보는 페이지(#): 경로에 정해진 것 → 스크랩/문장 → 읽던 자리 → 첫 페이지
 function viewCh(b,r){r=r||S.route;if(r.ch!=null&&b.chs.some(c=>c.n===r.ch))return r.ch;if(r.sc){const sc=b.scraps.find(x=>x.id===r.sc);if(sc)return sc.ch;}const s=(r.sid&&sentOf(b,r.sid))||(b.pos&&sentOf(b,b.pos));return s?s.ch:(b.chs[0]||{}).n;}
 function gutMore(b){return b.gut&&b.gut.next?`<button class=gutmore data-a=gutMore ${b.gut.loading?'disabled':''}>${b.gut.loading?'다음 부분 불러오는 중…':'다음 부분 불러오기'}<span>프로젝트 구텐베르크에서 이어서 담아요</span></button>`:'';}
 function nextChBtn(b){const i=b.chs.findIndex(c=>c.n===S.route.ch),nx=b.chs[i+1],pv=i>0?b.chs[i-1]:null;if(!nx&&b.gut&&b.gut.next&&S.route.n==='read')return(pv?`<div class="pnav only"><button class=pvch data-a=nextCh data-n=${pv.n} aria-label="이전 페이지"><i>‹</i><span>이전 페이지</span><b>${esc(chLabel(pv))}</b></button></div>`:'')+gutMore(b);if(!nx&&!pv)return'';return`<div class="pnav${nx?'':' only'}">${pv?`<button class=pvch data-a=nextCh data-n=${pv.n} aria-label="이전 페이지"><i>‹</i>${nx?'':'<span>이전 페이지</span>'}<b>${esc(chLabel(pv))}</b></button>`:''}${nx?`<button class=nextch data-a=nextCh data-n=${nx.n}><span>다음 페이지</span><b>${esc(chLabel(nx))}</b></button>`:''}</div>`;}
-function enHTML(b,om){let h='';const C=S.route.ch;b.chs.forEach(ch=>{if(C!=null&&ch.n!==C)return;h+=`<div class=chm data-ch=${ch.n}>${esc(chLabel(ch))}</div>`;let pi=-1;b.sents.filter(s=>s.ch===ch.n).forEach(s=>{if(s.pi!==pi){if(pi>=0)h+='</p>';pi=s.pi;h+='<p class=pg>';}
+function enHTML(b,om){UIX=idxFor(b);try{return enHTML0(b,om);}finally{UIX=null;}}
+function enHTML0(b,om){let h='';const C=S.route.ch;b.chs.forEach(ch=>{if(C!=null&&ch.n!==C)return;h+=`<div class=chm data-ch=${ch.n}>${esc(chLabel(ch))}</div>`;let pi=-1;b.sents.filter(s=>s.ch===ch.n).forEach(s=>{if(s.pi!==pi){if(pi>=0)h+='</p>';pi=s.pi;h+='<p class=pg>';}
  h+=`<span class=s data-sid="${s.sid}"${om?` data-a=edit`:''}>`;for(let i=s.from;i<=s.to;i++){h+=tokEN(b,i);if(i<s.to){const u=useAt(b,i),v=useAt(b,i+1);h+=u&&v&&u.c===v.c&&u.k===v.k?`<span class="ul usp" data-a=upop data-c=${u.c.id} data-k=${u.k}> </span>`:' ';}}h+='</span> ';});if(pi>=0)h+='</p>';});return h;}
 function memoRows(b){const ss=b.sents.filter(s=>b.notes[s.sid]!=null);return ss.length?ss.map(s=>{const ed=S.medit===s.sid;return`<div class="mrow${ed?' act':''}" data-sid="${s.sid}"><div class=mhd><button class=mtag data-a=mjump data-sid="${s.sid}">#${s.ch}</button><button class=mq data-a=mjump data-sid="${s.sid}">${esc(s.text)}</button><button class=xdel data-a=xdel data-k=memo data-b=${b.id} data-sid="${s.sid}" aria-label="지우기">×</button></div>${ed?`<textarea rows=1 class=mt data-sid="${s.sid}" placeholder="메모">${esc(b.notes[s.sid])}</textarea>`:`<div class=mv data-sid="${s.sid}">${esc(b.notes[s.sid])||'<span class=mvh>(빈 메모)</span>'}</div>`}</div>`;}).join(''):'';}
 function memoPane(b){return`<div class="mpane${S.medit?' ed':''}"><div class=mgrip></div><div class=mph><b>메모</b><span class=sp></span><button class=madd data-a=mAdd>+ 메모</button><button class=ib data-a=memo style="font-size:16px">✕</button></div><div class=mlist id=ml>${memoRows(b)}<div style=height:40%></div></div><button class="edfab mdone" data-a=mDone>완료</button></div>`;}
@@ -831,7 +842,7 @@ const A={
  gutMore:async()=>{const b=book(S.route.b);if(!b||!b.gut||!b.gut.next||b.gut.loading)return;b.gut.loading=true;render();
   try{const r=await fetch('/api/gtext?id='+b.gut.id);const j=await r.json();if(!r.ok||!j.text)throw new Error(j.error||r.status);
    const{chs,cut,next}=splitBook(j.text,30000,b.gut.next);let n=b.chs.length?b.chs[b.chs.length-1].n:0,first=n+1;
-   chs.forEach(c=>{if(c.cont&&n>0)addParas(b,n,'',c.paras);else{n++;addParas(b,n,c.sub,c.paras);}});
+   chs.forEach(c=>{if(c.cont&&n>0)addParas(b,n,'',c.paras,1);else{n++;addParas(b,n,c.sub,c.paras,1);}});build(b);
    b.gut.next=cut?next:0;delete b.gut.loading;saveSoon();render();toast(cut?`이어서 담았어요 (#${n}까지) · 아직 뒷부분이 더 있어요`:`끝까지 다 담았어요 (#${n}까지)`);}
   catch(e){delete b.gut.loading;render();toast('불러오기 실패 · '+String(e.message||e).slice(0,50));}},
  chSub:t=>{const b=book(S.route.b),ch=b.chs.find(x=>x.n===+t.dataset.n);if(!ch)return;const v=prompt(`#${ch.n} 소제목`,ch.sub||'');if(v==null)return;ch.sub=v.trim();saveSoon();render();toast(ch.sub?'소제목을 바꿨어요':'소제목을 지웠어요');},
@@ -876,7 +887,7 @@ const A={
   try{const r=await fetch('/api/gtext?id='+x.id);const j=await r.json();if(!r.ok||!j.text)throw new Error(j.error||r.status);
    const{chs,cut,next}=splitBook(j.text);if(!chs.length)throw new Error('본문을 나누지 못했어요');
    const b=mkBook({title:j.title||x.title,author:j.author||x.author,pub:'Project Gutenberg',img:j.img||x.img,color:['#F2A477','#A9BCAB','#F0A6D3','#EDF09B','#1F5A7A'][U%5]});
-   chs.forEach((c,k)=>addParas(b,k+1,c.sub,c.paras));b.gut={id:x.id,next:cut?next:0};F.gloading=null;saveSoon();S.hist=[];go({n:'book',b:b.id,lang:'en'});S.hist=[{n:'shelf'}];
+   chs.forEach((c,k)=>addParas(b,k+1,c.sub,c.paras,1));build(b);b.gut={id:x.id,next:cut?next:0};F.gloading=null;saveSoon();S.hist=[];go({n:'book',b:b.id,lang:'en'});S.hist=[{n:'shelf'}];
    toast(cut?`앞부분 ${chs.length}챕터까지 불러왔어요 (긴 책이라 나눠 담았어요)`:`${chs.length}챕터 불러왔어요`);}
   catch(e){F.gloading=null;render();toast('불러오기 실패 · '+String(e.message||e).slice(0,50));}},
  krGo:t=>{const K=S.kr;if(!K)return;K.stack.push({title:K.E&&K.E.word||K.title,E:K.E});krOpenWord(t.dataset.w);const sc=OV.querySelector('.sheet');if(sc)sc.scrollTop=0;},
@@ -996,6 +1007,6 @@ PH.addEventListener('focusin',e=>{if(/^(INPUT|TEXTAREA)$/.test(e.target.tagName)
 if(window.visualViewport){const vv=visualViewport;const fit=()=>{if(innerWidth>430){PH.style.height='';PH.style.transform='';return;}
  PH.style.height=vv.height+'px';PH.classList.toggle('kbup',vv.height<innerHeight*0.8);PH.style.transform=vv.offsetTop?`translateY(${vv.offsetTop}px)`:'';if(document.scrollingElement)document.scrollingElement.scrollTop=0;revealField();};
  vv.addEventListener('resize',fit);PH.addEventListener('focusout',()=>{setTimeout(fit,120);setTimeout(fit,450);});PH.addEventListener('focusin',()=>setTimeout(fit,450));vv.addEventListener('scroll',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));fit();}
-if(location.search.includes('dbg'))window.DBG={S,go,book,dictFetch,CACHE,A,openPop,renderOv,render,setCap:o=>{CAP=o;}};
+if(location.search.includes('dbg'))window.DBG={S,go,book,dictFetch,CACHE,A,openPop,renderOv,render,setCap:o=>{CAP=o;},build,addParas,mkBook,splitBook,saveNow};
 loadState().then(async()=>{S.seeds=S.seeds||[];if(!S.seeds.includes('lib1')&&!location.search.includes('sample')){seedLibAll();S.seeds.push('lib1','lib2','magi');saveSoon();}if(!S.seeds.includes('lib2')&&typeof LIB!=='undefined'){const g=S.books.find(b=>b.title==='The Great Gatsby');const at=g?g.added:U++;if(g){S.books=S.books.filter(b=>b!==g);S.cards=S.cards.filter(c=>c.bookId!==g.id);}if(!S.books.some(b=>b.title==='Jane Eyre')){const o=LIB.find(o=>o.title==='Jane Eyre');if(o){const nb=seedLib(o);nb.added=at;}}S.seeds.push('lib2');saveSoon();}if(!S.seeds.includes('p2')){S.books.forEach(b=>{if((b.cover.color||'').toUpperCase()==='#EE5A24')b.cover.color='#9A6E86';if(b.my&&(b.my.color||'').toUpperCase()==='#EE5A24')b.my.color='#9A6E86';if(b.scol&&(b.scol.join()===P1PCOL.join()||b.scol.join()===OLDPCOL.join()))b.scol=[...PCOL];});S.seeds.push('p2');saveSoon();}if(!S.seeds.includes('p1')){S.books.forEach(b=>{const k=(b.cover.color||'').toLowerCase();if(P1MAP[k])b.cover.color=P1MAP[k];const m=(b.my&&b.my.color||'').toLowerCase();if(P1MAP[m])b.my.color=P1MAP[m];if(b.scol&&b.scol.join()===OLDPCOL.join())b.scol=[...PCOL];});S.seeds.push('p1');saveSoon();}if(!S.seeds.includes('bgw')){S.books.forEach(b=>{if(b.my&&b.my.bg==='#fbf7ef')b.my.bg='#ffffff';});S.seeds.push('bgw');saveSoon();}render();let ch=false;for(const b of S.books)for(const c of [b.cover,b.my]){if(c&&c.img&&c.img.startsWith('data:')&&c.img.length>250000){c.img=await shrinkImg(c.img,640,false);ch=true;}}if(ch){saveSoon();render();}});
 }
