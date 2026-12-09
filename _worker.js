@@ -216,9 +216,10 @@ export default {
         // 먼저 결과가 오는 쪽을 바로 씀 (키 없는 구글은 거의 늘 429라 키 있을 때만 기다림)
         let items = [], via = '', errs = [];
         const tag = (p, v) => p.then(x => { if (!x.length) throw new Error(v + ' 0'); return { x, v }; });
-        try { const w1 = await Promise.any(env.BOOKS_KEY ? [tag(google, 'google'), tag(ol, 'openlibrary')] : [tag(ol, 'openlibrary')]); items = w1.x; via = w1.v; }
-        catch (e) { (e.errors || [e]).forEach(x => errs.push(String(x.message || x))); }
-        const res = json({ items, via, err: items.length ? '' : (errs.join(' / ') || '결과 없음') });
+        // 키가 있으면 구글(판본별 표지가 많음)을 먼저, 안 되면 Open Library
+        if (env.BOOKS_KEY) { try { items = await google; via = 'google'; if (!items.length) errs.push('google 0'); } catch (e) { errs.push(String(e.message || e)); } }
+        if (!items.length) { try { items = await ol; via = 'openlibrary'; } catch (e) { errs.push(String(e.message || e)); } }
+        const res = json({ items, via, key: !!env.BOOKS_KEY, note: errs.join(' / '), err: items.length ? '' : (errs.join(' / ') || '결과 없음') });
         if (items.length) { const c = new Response(res.clone().body, res); c.headers.set('Cache-Control', 'public, max-age=86400'); await cache.put(ck, c); }
         return res;
       }
