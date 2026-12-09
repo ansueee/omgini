@@ -314,7 +314,7 @@ function vBook(b,lang){const ko=lang==='ko',N=b.sents.length,d=doneCount(b),has=
  <div class=body><div class=flip><div class="fi${ko?' k':''}" id=fi><div class=face>${coverHTML(b)}</div><div class="face b">${myCover(b)}</div></div></div>
  <div class=btit>${esc(ko?(b.my.title||b.title):b.title)}</div><div class=bsub>${ko?`<span class=byme title="옮긴 이">${FACESVG(18)}</span>원서 ${esc(b.title)}`:`${esc(b.author)}${b.pub?' · '+esc(b.pub):''}`}</div>
  ${!has?`<div class=empty>${ko?'EN에서 페이지를 먼저 등록해 주세요.':'아직 등록한 페이지가 없어요.<br>+를 눌러 첫 페이지를 찍어 보세요.'}</div>`:ko?(d?`<button class=cta data-a=readKo>이어 읽기 · #${curCh(b)}</button>`:`<button class=cta data-a=goOm>옮기기 시작</button>`):`<button class=cta data-a=read>${b.pos?`이어 읽기 · #${curCh(b)}`:'읽기 시작'}</button>`}
- ${has?`<div class=chlist>${rows}</div>`:''}<div style=height:80px></div>
+ ${has?`<div class=chlist>${rows}${gutMore(b)}</div>`:''}<div style=height:80px></div>
  </div>${ko?'':'<button class=fab data-a=fab>+</button>'}`;}
 
 // ---------- 텍스트 선택 / 직접 입력 ----------
@@ -345,7 +345,8 @@ function tokEN(b,i){const sc=b.scraps.find(x=>x.from===i),u=useAt(b,i);
  return`<span class="w${u?' ul':''}" data-i=${i}${u?` data-a=upop data-c=${u.c.id} data-k=${u.k}`:''}>${sc?`<i class=sq style="background:${scC(sc)}"></i>`:''}${esc(b.toks[i].w)}</span>`;}
 // 지금 보는 페이지(#): 경로에 정해진 것 → 스크랩/문장 → 읽던 자리 → 첫 페이지
 function viewCh(b,r){r=r||S.route;if(r.ch!=null&&b.chs.some(c=>c.n===r.ch))return r.ch;if(r.sc){const sc=b.scraps.find(x=>x.id===r.sc);if(sc)return sc.ch;}const s=(r.sid&&sentOf(b,r.sid))||(b.pos&&sentOf(b,b.pos));return s?s.ch:(b.chs[0]||{}).n;}
-function nextChBtn(b){const i=b.chs.findIndex(c=>c.n===S.route.ch),nx=b.chs[i+1],pv=i>0?b.chs[i-1]:null;if(!nx&&!pv)return'';return`<div class="pnav${nx?'':' only'}">${pv?`<button class=pvch data-a=nextCh data-n=${pv.n} aria-label="이전 페이지"><i>‹</i>${nx?'':'<span>이전 페이지</span>'}<b>${esc(chLabel(pv))}</b></button>`:''}${nx?`<button class=nextch data-a=nextCh data-n=${nx.n}><span>다음 페이지</span><b>${esc(chLabel(nx))}</b></button>`:''}</div>`;}
+function gutMore(b){return b.gut&&b.gut.next?`<button class=gutmore data-a=gutMore ${b.gut.loading?'disabled':''}>${b.gut.loading?'다음 부분 불러오는 중…':'다음 부분 불러오기'}<span>프로젝트 구텐베르크에서 이어서 담아요</span></button>`:'';}
+function nextChBtn(b){const i=b.chs.findIndex(c=>c.n===S.route.ch),nx=b.chs[i+1],pv=i>0?b.chs[i-1]:null;if(!nx&&b.gut&&b.gut.next&&S.route.n==='read')return(pv?`<div class="pnav only"><button class=pvch data-a=nextCh data-n=${pv.n} aria-label="이전 페이지"><i>‹</i><span>이전 페이지</span><b>${esc(chLabel(pv))}</b></button></div>`:'')+gutMore(b);if(!nx&&!pv)return'';return`<div class="pnav${nx?'':' only'}">${pv?`<button class=pvch data-a=nextCh data-n=${pv.n} aria-label="이전 페이지"><i>‹</i>${nx?'':'<span>이전 페이지</span>'}<b>${esc(chLabel(pv))}</b></button>`:''}${nx?`<button class=nextch data-a=nextCh data-n=${nx.n}><span>다음 페이지</span><b>${esc(chLabel(nx))}</b></button>`:''}</div>`;}
 function enHTML(b,om){let h='';const C=S.route.ch;b.chs.forEach(ch=>{if(C!=null&&ch.n!==C)return;h+=`<div class=chm data-ch=${ch.n}>${esc(chLabel(ch))}</div>`;let pi=-1;b.sents.filter(s=>s.ch===ch.n).forEach(s=>{if(s.pi!==pi){if(pi>=0)h+='</p>';pi=s.pi;h+='<p class=pg>';}
  h+=`<span class=s data-sid="${s.sid}"${om?` data-a=edit`:''}>`;for(let i=s.from;i<=s.to;i++){h+=tokEN(b,i);if(i<s.to){const u=useAt(b,i),v=useAt(b,i+1);h+=u&&v&&u.c===v.c&&u.k===v.k?`<span class="ul usp" data-a=upop data-c=${u.c.id} data-k=${u.k}> </span>`:' ';}}h+='</span> ';});if(pi>=0)h+='</p>';});return h;}
 function memoRows(b){const ss=b.sents.filter(s=>b.notes[s.sid]!=null);return ss.length?ss.map(s=>{const ed=S.medit===s.sid;return`<div class="mrow${ed?' act':''}" data-sid="${s.sid}"><div class=mhd><button class=mtag data-a=mjump data-sid="${s.sid}">#${s.ch}</button><button class=mq data-a=mjump data-sid="${s.sid}">${esc(s.text)}</button><button class=xdel data-a=xdel data-k=memo data-b=${b.id} data-sid="${s.sid}" aria-label="지우기">×</button></div>${ed?`<textarea rows=1 class=mt data-sid="${s.sid}" placeholder="메모">${esc(b.notes[s.sid])}</textarea>`:`<div class=mv data-sid="${s.sid}">${esc(b.notes[s.sid])||'<span class=mvh>(빈 메모)</span>'}</div>`}</div>`;}).join(''):'';}
@@ -827,6 +828,12 @@ const A={
    if(!confirm(`백업(${d.books.length}권)으로 지금 서재를 바꿀까요?\n지금 기기에 있는 내용은 백업 내용으로 바뀌어요.`))return;
    try{await DB.set('state2',{v:1,U:d.U||0,seeds:d.seeds||[],books:d.books,cards:d.cards||[],cache:d.cache||{}});BKLOADED=true;location.reload();}catch(e){toast('불러오기 실패 · '+String(e.message||e).slice(0,40));}};r.readAsText(f);});}
   i.click();},
+ gutMore:async()=>{const b=book(S.route.b);if(!b||!b.gut||!b.gut.next||b.gut.loading)return;b.gut.loading=true;render();
+  try{const r=await fetch('/api/gtext?id='+b.gut.id);const j=await r.json();if(!r.ok||!j.text)throw new Error(j.error||r.status);
+   const{chs,cut,next}=splitBook(j.text,30000,b.gut.next);let n=b.chs.length?b.chs[b.chs.length-1].n:0,first=n+1;
+   chs.forEach(c=>{if(c.cont&&n>0)addParas(b,n,'',c.paras);else{n++;addParas(b,n,c.sub,c.paras);}});
+   b.gut.next=cut?next:0;delete b.gut.loading;saveSoon();render();toast(cut?`이어서 담았어요 (#${n}까지) · 아직 뒷부분이 더 있어요`:`끝까지 다 담았어요 (#${n}까지)`);}
+  catch(e){delete b.gut.loading;render();toast('불러오기 실패 · '+String(e.message||e).slice(0,50));}},
  chSub:t=>{const b=book(S.route.b),ch=b.chs.find(x=>x.n===+t.dataset.n);if(!ch)return;const v=prompt(`#${ch.n} 소제목`,ch.sub||'');if(v==null)return;ch.sub=v.trim();saveSoon();render();toast(ch.sub?'소제목을 바꿨어요':'소제목을 지웠어요');},
  src:t=>{const b=book(S.route.b),last=b.chs[b.chs.length-1];CAP={lines:OCR,a:null,z:null,txt:'',n:last?last.n+1:1,sub:'',img:null,b:b.id};const s=t.dataset.s;
   if(s==='man'){S.scan=false;closeOv(true);go({n:'manual',b:b.id});return;}
@@ -867,9 +874,9 @@ const A={
    if(!j){const r=await fetch('/api/gsearch?q='+encodeURIComponent(q));j=await r.json();if((j.items||[]).length)try{sessionStorage.setItem(ck,JSON.stringify(j));}catch(e){}}F.gres=j.items||[];if(!F.gres.length&&j.err)toast('검색 실패 · '+j.err);}catch(e){F.gres=[];toast('검색 실패 · 인터넷을 확인해 주세요');}F.gloading=null;render();},
  gpick:async t=>{const x=(F.gres||[])[+t.dataset.i];if(!x||F.gloading)return;F.gloading=`‘${x.title}’ 본문 불러오는 중`;render();
   try{const r=await fetch('/api/gtext?id='+x.id);const j=await r.json();if(!r.ok||!j.text)throw new Error(j.error||r.status);
-   const{chs,cut}=splitBook(j.text);if(!chs.length)throw new Error('본문을 나누지 못했어요');
+   const{chs,cut,next}=splitBook(j.text);if(!chs.length)throw new Error('본문을 나누지 못했어요');
    const b=mkBook({title:j.title||x.title,author:j.author||x.author,pub:'Project Gutenberg',img:j.img||x.img,color:['#F2A477','#A9BCAB','#F0A6D3','#EDF09B','#1F5A7A'][U%5]});
-   chs.forEach((c,k)=>addParas(b,k+1,c.sub,c.paras));F.gloading=null;saveSoon();S.hist=[];go({n:'book',b:b.id,lang:'en'});S.hist=[{n:'shelf'}];
+   chs.forEach((c,k)=>addParas(b,k+1,c.sub,c.paras));b.gut={id:x.id,next:cut?next:0};F.gloading=null;saveSoon();S.hist=[];go({n:'book',b:b.id,lang:'en'});S.hist=[{n:'shelf'}];
    toast(cut?`앞부분 ${chs.length}챕터까지 불러왔어요 (긴 책이라 나눠 담았어요)`:`${chs.length}챕터 불러왔어요`);}
   catch(e){F.gloading=null;render();toast('불러오기 실패 · '+String(e.message||e).slice(0,50));}},
  krGo:t=>{const K=S.kr;if(!K)return;K.stack.push({title:K.E&&K.E.word||K.title,E:K.E});krOpenWord(t.dataset.w);const sc=OV.querySelector('.sheet');if(sc)sc.scrollTop=0;},
@@ -929,12 +936,13 @@ function shrinkImg(u,max,gray){return new Promise(res=>{const im=new Image();im.
 const cleanLines=t=>String(t||'').replace(/```[a-z]*|```/g,'').split('\n').map(x=>x.trim()).filter(Boolean);
 
 // ===== 고전 원서 본문 → 챕터 나누기 =====
-function splitBook(text,maxWords=30000){const paras=text.replace(/\r/g,'').split(/\n\s*\n+/).map(p=>p.replace(/\s*\n\s*/g,' ').replace(/_([^_]+)_/g,'$1').replace(/\s+/g,' ').trim()).filter(Boolean);
+function splitBook(text,maxWords=30000,from=0){const paras=text.replace(/\r/g,'').split(/\n\s*\n+/).map(p=>p.replace(/\s*\n\s*/g,' ').replace(/_([^_]+)_/g,'$1').replace(/\s+/g,' ').trim()).filter(Boolean);
  const strong=p=>p.length<90&&/^(chapter|stave|letter|book|part)\s+([ivxlc]+|\d+|[a-z]+)\b/i.test(p);
  const ns=paras.filter(strong).length,useStrong=ns>=2;
- let chs=[],cur=null,words=0,cut=false,started=!useStrong,lastHead=false;
+ let chs=[],cur=null,words=0,cut=false,started=!useStrong||from>0,lastHead=false,next=0;
  const start=sub=>{cur={sub,paras:[]};chs.push(cur);};
- for(const p of paras){if(words>maxWords){cut=true;break;}
+ if(from>0&&!(useStrong&&strong(paras[from]||''))){start('');cur.cont=true;}
+ for(let pi=from;pi<paras.length;pi++){const p=paras[pi];if(words>maxWords){cut=true;next=pi;break;}
   if(useStrong&&strong(p)){started=true;start(p);lastHead=true;continue;}
   if(!started)continue;
   // 제목 바로 다음의 짧은 줄 = 소제목
@@ -944,7 +952,7 @@ function splitBook(text,maxWords=30000){const paras=text.replace(/\r/g,'').split
   if(p.split(' ').length<3&&!/[.!?”"]$/.test(p))continue;
   cur.paras.push(p);words+=p.split(' ').length;}
  chs=chs.filter(c=>c.paras.length);
- chs.forEach(c=>{c.sub=c.sub.replace(/^(chapter|stave|letter|book|part)\s+([ivxlc]+|\d+|[a-z]+)\b[.:]?\s*/i,'').replace(/[.]$/,'').slice(0,40);});return{chs,cut};}
+ chs.forEach(c=>{c.sub=c.sub.replace(/^(chapter|stave|letter|book|part)\s+([ivxlc]+|\d+|[a-z]+)\b[.:]?\s*/i,'').replace(/[.]$/,'').slice(0,40);});return{chs,cut,next};}
 async function bookSearch(q){let items=[],err='';
   const gb=j=>(j.items||[]).map(it=>{const v=it.volumeInfo||{};return{title:(v.title||'')+(v.subtitle?': '+v.subtitle:''),author:(v.authors||[]).join(', '),pub:v.publisher||(v.publishedDate||'').slice(0,4),img:((v.imageLinks||{}).thumbnail||'').replace('http://','https://')};});
   const ol=j=>(j.docs||[]).map(d=>({title:(d.title||'')+(d.subtitle?': '+d.subtitle:''),author:(d.author_name||[]).slice(0,2).join(', '),pub:(d.publisher||[])[0]||(d.first_publish_year?String(d.first_publish_year):''),img:d.cover_i?`https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg`:''}));
