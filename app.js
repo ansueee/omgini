@@ -303,7 +303,7 @@ function render(){const r=S.route;if(MP&&(MP.b!==r.b||!['read','omWork','kr'].in
  const V={shelf:vShelf,add:vAdd,book:()=>vBook(b,r.lang||'en'),cap:vCap,manual:vMan,read:()=>vRead(b),omShelf:vOmShelf,omWork:()=>vOm(b),kr:()=>vKr(b),amShelf:vAm,card:()=>vCard(S.cards.find(c=>c.id===r.c))};
  if(b&&['read','omWork','kr'].includes(r.n)&&r.ch==null)r.ch=viewCh(b,r);
  const nk=r.n+'|'+(r.b||'')+'|'+(r.lang||'')+'|'+(r.ch??''),enter=S._nk!==nk;S._nk=nk;
- SC.innerHTML=V[r.n]();after(r,b);if(UI2&&(r.n==='shelf'||r.n==='omShelf')){S.bkFull=false;cfBind();}if(UI2&&r.n==='book')bk2Bind();if(UI2&&r.n==='amShelf'&&AM.seg==='s')deckBind();applyTint();
+ SC.innerHTML=V[r.n]();after(r,b);if(UI2&&(r.n==='shelf'||r.n==='omShelf')){S.bkFull=false;cfBind();}if(UI2&&r.n==='book')bk2Bind();if(UI2&&r.n==='amShelf'&&AM.seg==='s')deckBind();applyTint();if(UI2)segSync();
  if(enter){const first=!S._shown&&/Shelf$|^shelf$/.test(r.n);if(first)S._shown=true;SC.classList.remove('enter','first');void SC.offsetWidth;SC.classList.add('enter');if(first)SC.classList.add('first');clearTimeout(S._enT);S._enT=setTimeout(()=>SC.classList.remove('enter','first'),900);}}
 
 // ---------- 서재 ----------
@@ -311,7 +311,7 @@ function sorted(){return[...S.books].sort(S.sortT?(a,c)=>a.title.localeCompare(c
 const GSVG={back:'<svg width=20 height=20 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.9 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>',note:'<svg width=20 height=20 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.7 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path d="M6 3.5h9l3 3V20.5H6z"/><path d="M9 10h6M9 13.5h6M9 17h3.5"/></svg>',plus:'<svg width=22 height=22 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.9 stroke-linecap=round aria-hidden=true><path d="M12 5v14M5 12h14"/></svg>',more:'<svg width=20 height=20 viewBox="0 0 24 24" fill=currentColor aria-hidden=true><circle cx=6 cy=12 r=1.6 /><circle cx=12 cy=12 r=1.6 /><circle cx=18 cy=12 r=1.6 /></svg>'};
 function langSw(ko,act){return`<div class="lt gpill"><button class="${ko?'':'on'}" data-a=${act} data-l=en>EN</button><button class="${ko?'on':''}" data-a=${act} data-l=ko>한</button></div>`;}
 function vShelf2(){const bs=sorted(),ko=S.shelfLang==='ko';if(S.cf==null||S.cf>=bs.length)S.cf=0;const cur=bs[S.cf];
- return`${SB}<div class="sfw${S.cfMenu?' mopen':''}${ko?' ko':''}" id=sfw style="--tint:${cur?tintOf(cur,ko):'#F3F2EF'}">
+ return`${SB}<div class="sfw${S.cfMenu?' mopen':''}${ko?' skr':''}" id=sfw style="--tint:${cur?tintOf(cur,ko):'#F3F2EF'}">
  <div class=sfl>${langSw(ko,'shelfLang')}</div>
  <div class=sfr><button class="gls gme" data-a=me aria-label="나">${FACESVG(34)}</button><button class=gls data-a=goNote aria-label="노트">${GSVG.note}</button></div>
  <div class=sfs id=sfs>${bs.map((b,i)=>`<div class=sfi data-i=${i} data-b=${b.id}><div class="fi${ko?' k':''}"><div class=face>${coverHTML(b)}</div><div class="face b">${myCover(b)}</div></div></div>`).join('')}</div>
@@ -903,7 +903,7 @@ const A={
  readKo:()=>{const b=book(S.route.b);go({n:'kr',b:b.id,sid:b.pos,top:1});},
  chOpen:t=>{const b=book(S.route.b),s=b.sents.find(x=>x.ch===+t.dataset.n);if(!s)return;b.pos=s.sid;go(S.route.lang==='ko'?(doneCount(b)?{n:'kr',b:b.id,sid:s.sid}:{n:'omWork',b:b.id}):{n:'read',b:b.id,sid:s.sid});},
  fab:()=>{S.ov='fab';renderOv();},
- shelfLang:t=>{const l=t.dataset.l;if((S.shelfLang||'en')===l)return;const w=UI2&&$('#sfw');if(w){setLang(l);const k=l==='ko';w.classList.toggle('ko',k);w.querySelectorAll('.sfi .fi').forEach(f=>f.classList.toggle('k',k));w.querySelectorAll('.sfl [data-l]').forEach(x=>x.classList.toggle('on',x.dataset.l===l));cfLayout();return;}setLang(l);render();const g=$('#shg');if(g){g.classList.add('flipin');setTimeout(()=>g.classList.remove('flipin'),500);}},
+ shelfLang:t=>{const l=t.dataset.l;if((S.shelfLang||'en')===l)return;const w=UI2&&$('#sfw');if(w){setLang(l);const k=l==='ko';w.classList.toggle('skr',k);w.querySelectorAll('.sfi .fi').forEach(f=>f.classList.toggle('k',k));w.querySelectorAll('.sfl [data-l]').forEach(x=>x.classList.toggle('on',x.dataset.l===l));cfLayout();return;}setLang(l);render();const g=$('#shg');if(g){g.classList.add('flipin');setTimeout(()=>g.classList.remove('flipin'),500);}},
  goNote:()=>go({n:'amShelf'}),
  nextCh:t=>{const b=book(S.route.b),n=+t.dataset.n,s=b.sents.find(x=>x.ch===n);if(!s)return;b.pos=s.sid;b.lastOm=s.sid;S.ed=null;S.route={...S.route,ch:n,sid:s.sid};render();const box=$('#rb')||$('#ko');if(box&&S.route.n!=='omWork')box.scrollTop=0;},
  // 지우기: 한 번 누르면 '삭제'로 바뀌고, 한 번 더 누르면 지움
@@ -1017,6 +1017,30 @@ const A={
 };
 // 'edit' 은 두 곳에서 씀: 메뉴의 원문 고치기 / 옮의 문장 누르기
 const editOrig=A.edit;A.edit=t=>{if(S.route.n==='omWork'){const b=book(S.route.b);if(S.swiped)return;setEd(b,t.dataset.sid);if($('#edx'))$('#edx').focus();return;}editOrig(t);};
+
+// 한/영·탭 토글: 손잡이가 유리처럼 부풀며 미끄러졌다가 다시 채워짐 (Glass Animation 12 모션)
+const SEGSEL='#ph.ui2 .seg,#ph.ui2 .gpill.lt';let SEGPREV=null;
+const segKey=c=>{const b=c.querySelector('button[data-a]');return b?b.dataset.a:'';};
+const segRect=b=>({x:b.offsetLeft,y:b.offsetTop,w:b.offsetWidth,h:b.offsetHeight});
+function segSync(){document.querySelectorAll(SEGSEL).forEach(c=>{const on=c.querySelector('button.on');let k=c.querySelector(':scope>.sk');
+ if(!on){if(k)k.style.opacity=0;return;}if(!k){k=document.createElement('i');k.className='sk';c.prepend(k);}
+ const r=segRect(on),key=segKey(c),p=SEGPREV&&SEGPREV.key===key?SEGPREV.r:null;
+ const place=()=>{k.style.opacity=1;k.style.width=r.w+'px';k.style.height=r.h+'px';k.style.top=r.y+'px';k.style.transform=`translateX(${r.x}px)`;};
+ if(k.getAnimations)k.getAnimations().forEach(a=>a.cancel());place();
+ if(!p||p.x===r.x||!k.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const dx=r.x-p.x,solid={backgroundColor:'rgba(27,26,24,.86)',boxShadow:'inset 0 0 0 0 rgba(255,255,255,0),inset 0 0 0 0 rgba(0,0,0,0),0 0 0 0 rgba(0,0,0,0)',borderColor:'rgba(255,255,255,0)'},
+  glass={backgroundColor:'rgba(255,255,255,.16)',boxShadow:'inset 0 1.5px 1px rgba(255,255,255,.95),inset 0 -3px 5px rgba(0,0,0,.26),0 8px 18px rgba(0,0,0,.16)',borderColor:'rgba(255,255,255,.9)'};
+ const T=(x,sx,sy)=>`translateX(${x}px) scale(${sx},${sy})`;
+ c.classList.add('skm');clearTimeout(c._skT);c._skT=setTimeout(()=>c.classList.remove('skm'),400);
+ k.animate([
+  {offset:0,transform:T(p.x,1,1),width:p.w+'px',...solid,easing:'cubic-bezier(.3,0,.2,1)'},
+  {offset:.28,transform:T(p.x+dx*.1,1.16,1.3),width:p.w+'px',...glass,easing:'cubic-bezier(.55,0,.25,1)'},
+  {offset:.76,transform:T(r.x,1.16,1.3),width:r.w+'px',...glass,easing:'cubic-bezier(.3,1.45,.5,1)'},
+  {offset:1,transform:T(r.x,1,1),width:r.w+'px',...solid}],{duration:520});
+});SEGPREV=null;}
+document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('button[data-a]');const c=b&&b.closest(SEGSEL);if(!c)return;const on=c.querySelector('button.on');SEGPREV=on?{key:segKey(c),r:segRect(on)}:null;},true);
+document.addEventListener('click',e=>{if(SEGPREV)requestAnimationFrame(segSync);});
+addEventListener('resize',()=>segSync());
 PH.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t||!PH.contains(t))return;const f=A[t.dataset.a];if(f)f(t,e);});
 PH.addEventListener('change',e=>{if(e.target.id==='scadd'){book(S.route.b).scol.push(e.target.value);saveSoon();render();renderOv();}});
 PH.addEventListener('keydown',e=>{if(e.target.id==='q'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur();A.search();}if(e.target.id==='iq'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur();A.isearch();}if(e.target.id==='gq'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur();A.gsearch();}if(e.target.id==='qin'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();A.qchk();}if(e.target.id==='kpq'&&(e.key==='Enter'||e.keyCode===13)){if(!e.isComposing)e.preventDefault();kpGoQ();}});

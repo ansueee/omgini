@@ -655,7 +655,7 @@ button:active{transform:scale(.97)}
 /* 서재: 앞뒤 면이 있는 표지 · 바에서처럼 부드럽게 뒤집기 */
 .sfi .fi{aspect-ratio:2/3;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
 .sfi .face .cv{width:100%;height:100%;aspect-ratio:auto}
-.sfw.ko .sfadd{display:none}
+.sfw.skr .sfadd{display:none}
 .sfw{transition:background-color .7s ease}
 /* 상태바(시간·배터리) 자리까지 책 색이 이어지게, 글씨가 보이게 살짝 어둡게 */
 #ph.ui2::after{content:'';position:absolute;left:0;right:0;top:0;height:env(safe-area-inset-top);background:linear-gradient(to bottom,rgba(20,16,10,.26),rgba(20,16,10,0));pointer-events:none;z-index:50}
@@ -688,3 +688,12 @@ button:active{transform:scale(.97)}
 
 /* 서재·책 상세의 유리 버튼: 블러로 배경을 따로 읽지 않고 그대로 비쳐 보이게 → 배경색과 함께 바뀜 */
 #ph.ui2 .sfw .gls,#ph.ui2 .sfw .gpill,#ph.ui2 .bk2top .gls,#ph.ui2 .bk2add{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.32)}
+
+/* 한/영·탭 토글 손잡이 */
+#ph.ui2 .seg,#ph.ui2 .gpill.lt{position:relative}
+#ph.ui2 .seg>.sk,#ph.ui2 .gpill.lt>.sk{position:absolute;left:0;top:0;border-radius:999px;background:rgba(27,26,24,.86);border:1px solid transparent;box-sizing:border-box;pointer-events:none;z-index:0;transform-origin:center;will-change:transform,width}
+#ph.ui2 .seg button,#ph.ui2 .gpill.lt button{position:relative;z-index:1}
+#ph.ui2 .seg button.on,#ph.ui2 .gpill.lt button.on{background:transparent!important;color:#fff;transition:color .16s ease .3s}
+#ph.ui2 .seg button:not(.on),#ph.ui2 .gpill.lt button:not(.on){transition:color .12s ease}
+#ph.ui2 .skm button.on{color:#2b2925!important}
+#ph.ui2 .seg button.on,#ph.ui2 .gpill.lt button.on{transition:color .14s ease}
