@@ -620,3 +620,25 @@ button:active{transform:scale(.97)}
 #ph.ui2 .in{background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.85);box-shadow:inset 0 1px 2px rgba(20,16,10,.05)}
 /* 직접 입력·새 책 등록 등 일반 화면의 책 표지 그림자 */
 #ph.ui2 .cv{box-shadow:0 2px 4px rgba(0,0,0,.06),0 12px 28px rgba(30,24,16,.14)}
+
+/* --- 다듬기 2 --- */
+#ph.ui2 .sfw{touch-action:none}
+.sfs.flipout .sfi .cv{transition:transform .22s ease-in;transform:rotateY(90deg)}
+.sfs.flipin .sfi .cv{animation:sfIn .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes sfIn{from{transform:rotateY(-90deg)}to{transform:none}}
+.bk2sh{touch-action:pan-y}
+.bk2sh .hdl{width:44px;height:5px;margin:2px auto 14px;position:relative}
+.bk2sh .hdl::before{content:'';position:absolute;left:-40px;right:-40px;top:-14px;bottom:-14px}
+#ph.ui2 .hd2 .ib[data-a=back],#ph.ui2 .shd .ib[data-a=goShelf]{font-size:0;color:transparent;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231b1a18' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 5.5 8 12l6.5 6.5'/%3E%3C/svg%3E") center/20px no-repeat,rgba(255,255,255,.32)}
+#ph.ui2 .shd .ib[data-a=goShelf]{min-width:40px;height:40px;border-radius:20px;-webkit-backdrop-filter:blur(16px) saturate(170%);backdrop-filter:blur(16px) saturate(170%);border:1px solid rgba(255,255,255,.6);box-shadow:inset 0 1px 1px rgba(255,255,255,.85),0 6px 18px rgba(20,16,10,.08)}
+#ph.ui2 .mpane{background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border-top:1px solid rgba(255,255,255,.85);border-radius:26px 26px 0 0;margin:8px 0 0;box-shadow:inset 0 1px 1px rgba(255,255,255,.95),0 -10px 30px rgba(20,16,10,.08)}
+#ph.ui2 .mlist{padding:4px 14px 20px}
+#ph.ui2 .mrow .mt{background:rgba(255,255,255,.85);border-radius:12px;padding:10px 12px;margin-top:8px;box-shadow:inset 0 1px 2px rgba(20,16,10,.06)}
+#ph.ui2 .mrow.act{background:rgba(255,255,255,.75);border-color:rgba(27,26,24,.15)}
+#ph.ui2 .madd{background:rgba(27,26,24,.86);color:#fff;border-radius:16px;padding:6px 12px}
+#ph.ui2 .use{background:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.7);border-radius:18px;padding:12px 14px;margin-bottom:8px;box-shadow:inset 0 1px 1px rgba(255,255,255,.85)}
+.sdeck{position:relative;height:440px;margin:30px 6px 0;touch-action:pan-y}
+.sdc{position:absolute;left:4px;right:4px;top:40px;height:330px;box-sizing:border-box;padding:22px 22px 20px;border-radius:4px;box-shadow:0 2px 4px rgba(0,0,0,.08),0 18px 36px rgba(30,24,16,.16);transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .35s ease;cursor:pointer;overflow:hidden}
+.sdl{font-family:'Courier Prime','Courier New',monospace;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sdt{font-family:'Courier Prime','Courier New',monospace;font-size:19px;line-height:1.5;margin-top:16px;text-indent:1.2em;display:-webkit-box;-webkit-line-clamp:9;-webkit-box-orient:vertical;overflow:hidden;hyphens:auto}
+.sdhint{text-align:center;font-size:11.5px;color:rgba(27,26,24,.45);margin-top:6px}
