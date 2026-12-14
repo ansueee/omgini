@@ -698,10 +698,10 @@ button:active{transform:scale(.97)}
 #ph.ui2 .sheet,#ph.ui2 .menu,#ph.ui2 .kpan,#ph.ui2 .dlg,#ph.ui2 .bk2sh,#ph.ui2 .mpane{border-color:transparent;box-shadow:inset 1px 1.5px .5px rgba(255,255,255,.95),inset -1px 0 .5px rgba(255,255,255,.5),0 -6px 36px rgba(20,16,10,.12)}
 
 /* 아래 영/옮/한: 본문 위에 떠 있는 유리 캡슐 (본문이 그 밑으로 지나가 비침) */
-#ph.ui2 .bar{position:absolute;left:0;right:0;bottom:0;z-index:8;padding:0 20px calc(12px + env(safe-area-inset-bottom));pointer-events:none}
+#ph.ui2 .bar{position:absolute;left:0;right:0;bottom:0;z-index:8;padding:0 20px calc(max(env(safe-area-inset-bottom),14px) + 10px);pointer-events:none}
 #ph.ui2 .bar .mode,#ph.ui2 .bar .pidx{pointer-events:auto}
 #ph.ui2 .bar .pidx{text-shadow:0 0 8px rgba(255,255,255,.9)}
-#ph.ui2 .rw{margin-bottom:calc(6px + env(safe-area-inset-bottom)*.5)}
+#ph.ui2 .rw{margin-bottom:max(calc(env(safe-area-inset-bottom)*.5 + 6px),14px)}
 #ph.ui2 .mode{padding:4px;gap:0;border-radius:999px}
 #ph.ui2 .mode button{width:62px;height:44px;border-radius:999px;font-size:14px;font-weight:600}
 /* 스크롤 가장자리: 바 밑으로 들어가는 글이 부드럽게 흐려짐 (iOS 26 scroll edge) */
