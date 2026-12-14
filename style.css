@@ -682,3 +682,6 @@ button:active{transform:scale(.97)}
 #ph.ui2 .fnote{background:rgba(255,255,255,.4);border-radius:14px;padding:10px 12px}
 
 .sft,.bk2t{font-family:Inter,'Noto Sans KR',-apple-system,sans-serif}
+
+/* 책 시트: 사전과 같은 등장 모션 */
+#ph .bk2sh{animation:sheetIn 420ms var(--ease-drawer) both;will-change:height}

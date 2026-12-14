@@ -303,7 +303,7 @@ function render(){const r=S.route;if(MP&&(MP.b!==r.b||!['read','omWork','kr'].in
  const V={shelf:vShelf,add:vAdd,book:()=>vBook(b,r.lang||'en'),cap:vCap,manual:vMan,read:()=>vRead(b),omShelf:vOmShelf,omWork:()=>vOm(b),kr:()=>vKr(b),amShelf:vAm,card:()=>vCard(S.cards.find(c=>c.id===r.c))};
  if(b&&['read','omWork','kr'].includes(r.n)&&r.ch==null)r.ch=viewCh(b,r);
  const nk=r.n+'|'+(r.b||'')+'|'+(r.lang||'')+'|'+(r.ch??''),enter=S._nk!==nk;S._nk=nk;
- SC.innerHTML=V[r.n]();after(r,b);if(UI2&&(r.n==='shelf'||r.n==='omShelf'))cfBind();if(UI2&&r.n==='book')bk2Bind();if(UI2&&r.n==='amShelf'&&AM.seg==='s')deckBind();applyTint();
+ SC.innerHTML=V[r.n]();after(r,b);if(UI2&&(r.n==='shelf'||r.n==='omShelf')){S.bkFull=false;cfBind();}if(UI2&&r.n==='book')bk2Bind();if(UI2&&r.n==='amShelf'&&AM.seg==='s')deckBind();applyTint();
  if(enter){const first=!S._shown&&/Shelf$|^shelf$/.test(r.n);if(first)S._shown=true;SC.classList.remove('enter','first');void SC.offsetWidth;SC.classList.add('enter');if(first)SC.classList.add('first');clearTimeout(S._enT);S._enT=setTimeout(()=>SC.classList.remove('enter','first'),900);}}
 
 // ---------- 서재 ----------
@@ -372,13 +372,22 @@ function vBook2(b,lang){const ko=lang==='ko',d=doneCount(b),has=b.chs.length;
  ${ko?'':`<button class="gls bk2add" data-a=fab aria-label="페이지 추가">${GSVG.plus}</button>`}</div>`;}
 function bk2Bind(){const w=$('.bk2');if(!w)return;const sh=w.querySelector('.bk2sh');
  w.addEventListener('click',e=>{if(e.target.closest('.bk2sh')||e.target.closest('[data-a]'))return;A.back();});
- if(!sh)return;let d=null;
- const st=(y,head)=>{d={y0:y,head,on:false,dy:0,pts:[]};};
- const mv=(y,ev)=>{if(!d)return;const dy=y-d.y0;if(!d.on){if(Math.abs(dy)<6)return;if(!(d.head||(dy>0&&sh.scrollTop<=0))){d=null;return;}d.on=true;d.y0=y;sh.style.transition='none';}
-  if(ev&&ev.cancelable)ev.preventDefault();d.dy=Math.max(0,y-d.y0);sh.style.transform=`translateY(${d.dy}px)`;d.pts.push({y,t:Date.now()});if(d.pts.length>5)d.pts.shift();};
- const en=()=>{const x=d;d=null;if(!x||!x.on)return;const p=x.pts[0],q=x.pts[x.pts.length-1],v=p&&q?(q.y-p.y)/Math.max(1,q.t-p.t):0;sh.style.transition='transform .32s cubic-bezier(.32,.72,0,1)';
-  if(v>0.11||x.dy>90){sh.style.transform='translateY(105%)';setTimeout(()=>A.back(),260);}else sh.style.transform='';};
- sh.addEventListener('touchstart',e=>st(e.touches[0].clientY,!!e.target.closest('.hdl,.bk2h')||e.touches[0].clientY-sh.getBoundingClientRect().top<40),{passive:true});
+ if(!sh)return;
+ // 사전(.wpop)과 같은 규칙: 높이로 늘고 줄기 · 작게/크게/닫기 3단 스냅 · 위로 당기면 고무줄 · 같은 속도 기준과 곡선
+ const fullH=()=>w.getBoundingClientRect().height*0.88;
+ if(S.bkFull){sh.style.top='auto';sh.style.height=fullH()+'px';}
+ let d=null;
+ const st=(y,head)=>{const H=w.getBoundingClientRect().height;d={y0:y,H,head,on:false,pts:[{y,t:Date.now()}]};};
+ const mv=(y,ev)=>{if(!d)return;const dy=y-d.y0;
+  if(!d.on){if(Math.abs(dy)<6)return;const full=!!S.bkFull;if(!(d.head||(dy<0&&!full)||(dy>0&&sh.scrollTop<=0))){d=null;return;}d.on=true;d.y0=y;d.h0=sh.getBoundingClientRect().height;if(!S.bkFull)S.bkSmall=d.h0;}
+  if(ev&&ev.cancelable)ev.preventDefault();const raw=d.h0-(y-d.y0),mx=d.H*0.94,h=Math.max(40,raw>mx?mx+(raw-mx)*0.2:raw);
+  sh.style.transition='none';sh.style.top='auto';sh.style.height=h+'px';d.cur=h;d.pts.push({y,t:Date.now()});if(d.pts.length>5)d.pts.shift();};
+ const en=()=>{const x=d;d=null;if(!x||!x.on)return;const a=x.pts[0],b=x.pts[x.pts.length-1],v=(b.y-a.y)/Math.max(1,b.t-a.t),h=x.cur||x.h0;
+  const small=S.bkSmall||x.H*0.5,full=x.H*0.88;let t;
+  if(v<-0.3)t=full;else if(v>0.3)t=h>small+30?small:0;else t=[0,small,full].reduce((p,c)=>Math.abs(c-h)<Math.abs(p-h)?c:p);
+  sh.style.transition='height .32s cubic-bezier(.32,.72,0,1)';sh.style.height=t+'px';
+  setTimeout(()=>{if(!t){S.bkFull=false;A.back();return;}S.bkFull=t===full;if(!S.bkFull){sh.style.transition='';sh.style.top='';sh.style.height='';}},290);};
+ sh.addEventListener('touchstart',e=>st(e.touches[0].clientY,!!e.target.closest('.hdl,.bk2h')),{passive:true});
  sh.addEventListener('touchmove',e=>{if(d)mv(e.touches[0].clientY,e);},{passive:false});sh.addEventListener('touchend',en);sh.addEventListener('touchcancel',en);
  sh.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.target.closest('button'))return;if(!e.target.closest('.hdl,.bk2h'))return;st(e.clientY,true);sh.setPointerCapture(e.pointerId);});
  sh.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&d)mv(e.clientY);});sh.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')en();});}
