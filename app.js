@@ -305,14 +305,14 @@ function vShelf2(){const bs=sorted(),ko=S.shelfLang==='ko';if(S.cf==null||S.cf>=
  <div class=sfl>${langSw(ko,'shelfLang')}</div>
  <div class=sfr><button class="gls gme" data-a=me aria-label="나">${FACESVG(34)}</button><button class=gls data-a=goNote aria-label="노트">${GSVG.note}</button></div>
  <div class=sfs id=sfs>${bs.map((b,i)=>`<div class=sfi data-i=${i} data-b=${b.id}>${ko?myCover(b):coverHTML(b)}</div>`).join('')}</div>
- <div class=sft id=sft>${cur?`<div class=t>${esc(ko?(cur.my.title||cur.title):cur.title)}</div><div class=a>${esc(ko?'원서 '+cur.title:cur.author)}</div>`:`<div class=a>${ko?'아직 옮긴 책이 없어요':'빈 곳을 눌러 + 로 첫 책을 넣어 보세요'}</div>`}</div>
+ <div class=sft id=sft>${cur?`<div class=t>${esc(ko?(cur.my.title||cur.title):cur.title)}</div><div class=a>${esc(ko?cur.title:cur.author)}</div>`:`<div class=a>${ko?'아직 옮긴 책이 없어요':'빈 곳을 눌러 + 로 첫 책을 넣어 보세요'}</div>`}</div>
  ${ko?'':`<button class="gls sfadd" data-a=goAdd aria-label="책 추가">${GSVG.plus}</button>`}
  </div>`;}
 function cfLayout(){const w=$('#sfw');if(!w)return;const bs=sorted(),ko=S.shelfLang==='ko',i0=S.cf||0;
  w.querySelectorAll('.sfi').forEach(el=>{const o=+el.dataset.i-i0,a=Math.abs(o),s=Math.sign(o);let tf,op=1;
   if(a===0)tf='none';else if(a===1)tf=`translateX(${s*88}%) translateZ(-160px) rotateY(${-s*38}deg) scale(.8)`;else{tf=`translateX(${s*122}%) translateZ(-300px) rotateY(${-s*58}deg) scale(.66)`;op=0;}
   el.style.transform=tf;el.style.opacity=op;el.style.zIndex=10-a;el.style.pointerEvents=a>1?'none':'';el.classList.toggle('c',a===0);});
- const cur=bs[i0];if(cur){w.style.setProperty('--tint',tintOf(cur,ko));const t=$('#sft');if(t)t.innerHTML=`<div class=t>${esc(ko?(cur.my.title||cur.title):cur.title)}</div><div class=a>${esc(ko?'원서 '+cur.title:cur.author)}</div>`;}}
+ const cur=bs[i0];if(cur){w.style.setProperty('--tint',tintOf(cur,ko));const t=$('#sft');if(t)t.innerHTML=`<div class=t>${esc(ko?(cur.my.title||cur.title):cur.title)}</div><div class=a>${esc(ko?cur.title:cur.author)}</div>`;}}
 function cfBind(){const w=$('#sfw');if(!w)return;cfLayout();let x0=null,sw=0;
  w.addEventListener('pointerdown',e=>{x0=e.clientX;});
  w.addEventListener('pointerup',e=>{if(x0==null)return;const dx=e.clientX-x0;x0=null;if(Math.abs(dx)>36){sw=Date.now();const n=sorted().length;S.cf=Math.max(0,Math.min(n-1,(S.cf||0)+(dx<0?1:-1)));cfLayout();}});
@@ -355,7 +355,7 @@ function vBook2(b,lang){const ko=lang==='ko',d=doneCount(b),has=b.chs.length;
  <div class=bk2top><button class=gls data-a=back aria-label="서재로">${GSVG.back}</button><span class=sp></span><button class=gls data-a=info aria-label="책 정보">${GSVG.more}</button></div>
  <div class=flip2><div class="fi${ko?' k':''}" id=fi><div class=face>${coverHTML(b)}</div><div class="face b">${myCover(b)}</div></div></div>
  <div class=bk2sh><div class=hdl></div>
- <div class=bk2h><div class=bk2t><div class=btit>${esc(ko?(b.my.title||b.title):b.title)}</div><div class=bsub>${ko?`원서 ${esc(b.title)}`:`${esc(b.author)}${b.pub?' · '+esc(b.pub):''}`}</div></div>${langSw(ko,'lang')}</div>
+ <div class=bk2h><div class=bk2t><div class=btit>${esc(ko?(b.my.title||b.title):b.title)}</div><div class=bsub>${ko?esc(b.title):`${esc(b.author)}${b.pub?' · '+esc(b.pub):''}`}</div></div>${langSw(ko,'lang')}</div>
  ${!has?`<div class=empty>${ko?'EN에서 페이지를 먼저 등록해 주세요.':'아직 등록한 페이지가 없어요.<br>+를 눌러 첫 페이지를 찍어 보세요.'}</div>`:`<div class=bkcta>${p}</div><div class=chlist>${bookRows(b,ko)}${gutMore(b)}</div>`}
  <div style=height:90px></div></div>
  ${ko?'':`<button class="gls bk2add" data-a=fab aria-label="페이지 추가">${GSVG.plus}</button>`}</div>`;}
@@ -857,7 +857,7 @@ const A={
  readKo:()=>{const b=book(S.route.b);go({n:'kr',b:b.id,sid:b.pos,top:1});},
  chOpen:t=>{const b=book(S.route.b),s=b.sents.find(x=>x.ch===+t.dataset.n);if(!s)return;b.pos=s.sid;go(S.route.lang==='ko'?(doneCount(b)?{n:'kr',b:b.id,sid:s.sid}:{n:'omWork',b:b.id}):{n:'read',b:b.id,sid:s.sid});},
  fab:()=>{S.ov='fab';renderOv();},
- shelfLang:t=>{const l=t.dataset.l;if((S.shelfLang||'en')===l)return;setLang(l);render();const g=$('#shg');if(g){g.classList.add('flipin');setTimeout(()=>g.classList.remove('flipin'),500);}},
+ shelfLang:t=>{const l=t.dataset.l;if((S.shelfLang||'en')===l)return;setLang(l);render();if(UI2){const s=$('#sfs');if(s){s.classList.add('flipin');setTimeout(()=>s.classList.remove('flipin'),700);}}const g=$('#shg');if(g){g.classList.add('flipin');setTimeout(()=>g.classList.remove('flipin'),500);}},
  goNote:()=>go({n:'amShelf'}),
  nextCh:t=>{const b=book(S.route.b),n=+t.dataset.n,s=b.sents.find(x=>x.ch===n);if(!s)return;b.pos=s.sid;b.lastOm=s.sid;S.ed=null;S.route={...S.route,ch:n,sid:s.sid};render();const box=$('#rb')||$('#ko');if(box&&S.route.n!=='omWork')box.scrollTop=0;},
  // 지우기: 한 번 누르면 '삭제'로 바뀌고, 한 번 더 누르면 지움
