@@ -205,7 +205,17 @@ let UI2=true;try{UI2=localStorage.getItem('omgini-ui')!=='a';}catch(e){}
 try{const l=localStorage.getItem('omgini-lang');if(l==='ko'||l==='en')S.shelfLang=l;}catch(e){}
 function setLang(l){S.shelfLang=l;try{localStorage.setItem('omgini-lang',l);}catch(e){}}
 function mixW(hex,t){const m=/^#?([0-9a-f]{6})$/i.exec(String(hex||''));if(!m)return'#F3F2EF';const n=parseInt(m[1],16),f=c=>Math.round(c+(255-c)*t);return`rgb(${f(n>>16)},${f((n>>8)&255)},${f(n&255)})`;}
-function tintOf(b,ko){return ko?(b.my.custom&&b.my.color?mixW(b.my.color,.7):'#F1EEE8'):mixW(b.cover.color||'#e9e6e0',.72);}
+// 표지 사진이 있으면 사진에서 평균 색을 뽑아 배경으로
+const AVGQ=new Set();function avgImg(o,key,url){if(o[key]||AVGQ.has(url))return;AVGQ.add(url);const im=new Image();if(!/^data:/.test(url))im.crossOrigin='anonymous';
+ im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=12;const x=c.getContext('2d');x.drawImage(im,0,0,12,12);const d=x.getImageData(0,0,12,12).data;let r=0,g=0,bl=0,n=0;for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];bl+=d[i+2];n++;}
+  o[key]='#'+[r,g,bl].map(v=>Math.round(v/n).toString(16).padStart(2,'0')).join('');saveSoon();applyTint();}catch(e){}};im.src=url;}
+function tintOf(b,ko){if(ko){if(b.my.custom&&b.my.img){avgImg(b.my,'avg',b.my.img);if(b.my.avg)return mixW(b.my.avg,.6);}return b.my.custom&&b.my.color?mixW(b.my.color,.7):'#F1EEE8';}
+ if(b.cover.img){avgImg(b.cover,'avg',b.cover.img);if(b.cover.avg)return mixW(b.cover.avg,.6);}return mixW(b.cover.color||'#e9e6e0',.72);}
+// 앱 전체 배경: 책 안에서는 그 책 색, 밖에서는 따뜻한 회색
+function applyTint(){const r=S.route,b=r.b?book(r.b):null;PH.classList.toggle('ui2',UI2);if(!UI2){PH.style.removeProperty('--tint');return;}
+ const ko=r.n==='kr'||(r.n==='book'&&r.lang==='ko')||((r.n==='shelf'||r.n==='omShelf')&&S.shelfLang==='ko');
+ let t='#F3F2EF';if(b)t=tintOf(b,ko);else if(r.n==='shelf'||r.n==='omShelf'){const bs=sorted(),c=bs[S.cf||0];if(c)t=tintOf(c,ko);}
+ PH.style.setProperty('--tint',t);const w=$('#sfw')||$('.bk2');if(w&&!(w.id==='sfw'&&r.n!=='shelf'&&r.n!=='omShelf'))w.style.setProperty('--tint',t);}
 function mkBook(o){const b={id:nid('b'),title:o.title,author:o.author||'',pub:o.pub||'',cover:{color:o.color||'#e9e5df',img:o.img||null},chs:[],ko:{},brk:{},notes:{},scraps:[],my:{title:o.my||'',tr:'쑤',color:'#2a2826',img:null,bg:'#ffffff',custom:false},pos:null,added:U++,sents:[],toks:[],scol:[...PCOL]};S.books.push(b);return b;}
 function splitS(t){t=t.replace(/\s+/g,' ').trim();const m=t.match(/[^.!?]+[.!?]+[”"’']?/g)||[];const rest=t.slice(m.join('').length).trim();const o=m.map(s=>s.trim()).filter(Boolean);if(rest)o.push(rest);for(let i=0;i<o.length-1;i++)if(/(^|[\s(“"‘'])(Mr|Mrs|Ms|Dr|St)\.$/.test(o[i])){o[i]+=' '+o[i+1];o.splice(i+1,1);i--;}return o;}
 function build(b){b.sents=[];b.toks=[];b.chs.forEach(ch=>ch.paras.forEach((pt,pi)=>splitS(pt).forEach((s,si)=>{const st={sid:`${ch.n}.${pi}.${si}`,ch:ch.n,pi,text:s,from:b.toks.length};s.split(' ').filter(Boolean).forEach(w=>b.toks.push({w,sid:st.sid,ch:ch.n}));st.to=b.toks.length-1;b.sents.push(st);})));}
@@ -293,7 +303,7 @@ function render(){const r=S.route;if(MP&&(MP.b!==r.b||!['read','omWork','kr'].in
  const V={shelf:vShelf,add:vAdd,book:()=>vBook(b,r.lang||'en'),cap:vCap,manual:vMan,read:()=>vRead(b),omShelf:vOmShelf,omWork:()=>vOm(b),kr:()=>vKr(b),amShelf:vAm,card:()=>vCard(S.cards.find(c=>c.id===r.c))};
  if(b&&['read','omWork','kr'].includes(r.n)&&r.ch==null)r.ch=viewCh(b,r);
  const nk=r.n+'|'+(r.b||'')+'|'+(r.lang||'')+'|'+(r.ch??''),enter=S._nk!==nk;S._nk=nk;
- SC.innerHTML=V[r.n]();after(r,b);if(UI2&&(r.n==='shelf'||r.n==='omShelf'))cfBind();
+ SC.innerHTML=V[r.n]();after(r,b);if(UI2&&(r.n==='shelf'||r.n==='omShelf'))cfBind();applyTint();
  if(enter){const first=!S._shown&&/Shelf$|^shelf$/.test(r.n);if(first)S._shown=true;SC.classList.remove('enter','first');void SC.offsetWidth;SC.classList.add('enter');if(first)SC.classList.add('first');clearTimeout(S._enT);S._enT=setTimeout(()=>SC.classList.remove('enter','first'),900);}}
 
 // ---------- 서재 ----------
@@ -312,7 +322,7 @@ function cfLayout(){const w=$('#sfw');if(!w)return;const bs=sorted(),ko=S.shelfL
  w.querySelectorAll('.sfi').forEach(el=>{const o=+el.dataset.i-i0,a=Math.abs(o),s=Math.sign(o);let tf,op=1;
   if(a===0)tf='none';else if(a===1)tf=`translateX(${s*88}%) translateZ(-160px) rotateY(${-s*38}deg) scale(.8)`;else{tf=`translateX(${s*122}%) translateZ(-300px) rotateY(${-s*58}deg) scale(.66)`;op=0;}
   el.style.transform=tf;el.style.opacity=op;el.style.zIndex=10-a;el.style.pointerEvents=a>1?'none':'';el.classList.toggle('c',a===0);});
- const cur=bs[i0];if(cur){w.style.setProperty('--tint',tintOf(cur,ko));const t=$('#sft');if(t)t.innerHTML=`<div class=t>${esc(ko?(cur.my.title||cur.title):cur.title)}</div><div class=a>${esc(ko?cur.title:cur.author)}</div>`;}}
+ const cur=bs[i0];if(cur){w.style.setProperty('--tint',tintOf(cur,ko));PH.style.setProperty('--tint',tintOf(cur,ko));const t=$('#sft');if(t)t.innerHTML=`<div class=t>${esc(ko?(cur.my.title||cur.title):cur.title)}</div><div class=a>${esc(ko?cur.title:cur.author)}</div>`;}}
 function cfBind(){const w=$('#sfw');if(!w)return;cfLayout();let x0=null,sw=0;
  w.addEventListener('pointerdown',e=>{x0=e.clientX;});
  w.addEventListener('pointerup',e=>{if(x0==null)return;const dx=e.clientX-x0;x0=null;if(Math.abs(dx)>36){sw=Date.now();const n=sorted().length;S.cf=Math.max(0,Math.min(n-1,(S.cf||0)+(dx<0?1:-1)));cfLayout();}});

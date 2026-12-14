@@ -581,3 +581,42 @@ button:active{transform:scale(.97)}
 .bk2 .btit{height:26px;line-height:26px}.bk2 .bsub{height:18px;line-height:18px}
 .sfs.flipin .sfi .cv{animation:sfFlip .6s cubic-bezier(.2,.8,.2,1)}
 @keyframes sfFlip{0%{transform:rotateY(0)}45%{transform:rotateY(90deg)}55%{transform:rotateY(-90deg)}100%{transform:rotateY(0)}}
+
+/* ===== 새 디자인: 앱 전체 유리 레이어 (#ph.ui2 일 때만 · 예전 디자인으로 바꾸면 사라짐) ===== */
+#ph.ui2{background:var(--tint,#F3F2EF);transition:background-color .6s ease}
+#ph.ui2 #screen{background:transparent;isolation:isolate}
+#ph.ui2 #screen::before{content:'';position:absolute;inset:0;background:radial-gradient(120% 60% at 50% 20%,rgba(255,255,255,.5),rgba(255,255,255,0) 60%);pointer-events:none;z-index:-1}
+#ph.ui2 .hd2,#ph.ui2 .shd,#ph.ui2 .bar,#ph.ui2 .tabs,#ph.ui2 .body{background:transparent}
+/* 위 머리줄 버튼: 유리 동그라미 */
+#ph.ui2 .hd2 .ib,#ph.ui2 .hd2 .hmemo{min-width:40px;height:40px;border-radius:20px;background:rgba(255,255,255,.32);-webkit-backdrop-filter:blur(16px) saturate(170%);backdrop-filter:blur(16px) saturate(170%);border:1px solid rgba(255,255,255,.6);box-shadow:inset 0 1px 1px rgba(255,255,255,.85),0 6px 18px rgba(20,16,10,.08);font-size:20px;color:#1b1a18}
+#ph.ui2 .hd2 .hmemo{padding:0 14px;font-size:13px;font-weight:600}
+#ph.ui2 .hd2 .hmemo.on{background:rgba(27,26,24,.86);color:#fff;border-color:transparent}
+#ph.ui2 .hd2 .tt{font-weight:600}
+/* 본문 카드: 원문·번역·읽기 화면을 연한 종이 카드로 */
+#ph.ui2 .rw{margin:0 10px;border-radius:24px;background:rgba(255,255,255,.72);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 10px 30px rgba(20,16,10,.06);overflow:hidden}
+#ph.ui2 .en{background:transparent;border-bottom-color:rgba(27,26,24,.06)}
+#ph.ui2 .ko{background:transparent}
+/* 아래 영/옮/한 바: 떠 있는 유리 알약 */
+#ph.ui2 .bar{height:auto;padding:10px 20px calc(14px + env(safe-area-inset-bottom))}
+#ph.ui2 .mode{background:rgba(255,255,255,.32);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);border:1px solid rgba(255,255,255,.6);box-shadow:inset 0 1px 1px rgba(255,255,255,.85),0 10px 28px rgba(20,16,10,.12);padding:4px;border-radius:24px;gap:2px}
+#ph.ui2 .mode button{width:52px;height:38px;border-radius:19px;color:#5f5b55;background:transparent;box-shadow:none}
+#ph.ui2 .mode .on{background:rgba(27,26,24,.86);color:#fff;box-shadow:none}
+/* 큰 버튼·떠 있는 버튼 */
+#ph.ui2 .cta{background:rgba(27,26,24,.88);color:#fff;border-radius:24px;box-shadow:inset 0 1px 1px rgba(255,255,255,.25),0 10px 24px rgba(27,26,24,.2)}
+#ph.ui2 .fab,#ph.ui2 .edfab{background:rgba(27,26,24,.86);border-radius:50%;box-shadow:inset 0 1px 1px rgba(255,255,255,.25),0 10px 24px rgba(27,26,24,.22)}
+#ph.ui2 .done[data-a=edDone],#ph.ui2 .done[data-a=editSave]{background:rgba(27,26,24,.86);color:#fff;border-radius:20px;padding:8px 16px;font-size:13.5px}
+/* 시트·메뉴·말풍선·사전 창: 유리 */
+#ph.ui2 .sheet,#ph.ui2 .menu,#ph.ui2 .kpan,#ph.ui2 .dlg{background:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);border:1px solid rgba(255,255,255,.75);box-shadow:inset 0 1px 1px rgba(255,255,255,.95),0 -10px 40px rgba(20,16,10,.12)}
+#ph.ui2 .menu{box-shadow:inset 0 1px 1px rgba(255,255,255,.95),0 14px 36px rgba(20,16,10,.16)}
+#ph.ui2 .bub{background:rgba(27,26,24,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:14px}
+#ph.ui2 .scrim{background:rgba(20,16,10,.18);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+/* 노트: 탭은 유리 알약, 줄은 유리 카드 */
+#ph.ui2 .seg{background:rgba(255,255,255,.32);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.6);border-radius:22px;padding:4px}
+#ph.ui2 .seg button{background:transparent;color:#5f5b55;border-radius:18px}
+#ph.ui2 .seg button.on{background:rgba(27,26,24,.86);color:#fff;box-shadow:none}
+#ph.ui2 .wr,#ph.ui2 .srow,#ph.ui2 .mrow,#ph.ui2 .qcard{background:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.7);border-radius:18px;padding:12px 14px;margin-bottom:8px;box-shadow:inset 0 1px 1px rgba(255,255,255,.85)}
+#ph.ui2 .qb{border-radius:16px;background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.75)}
+/* 입력칸 */
+#ph.ui2 .in{background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.85);box-shadow:inset 0 1px 2px rgba(20,16,10,.05)}
+/* 직접 입력·새 책 등록 등 일반 화면의 책 표지 그림자 */
+#ph.ui2 .cv{box-shadow:0 2px 4px rgba(0,0,0,.06),0 12px 28px rgba(30,24,16,.14)}
