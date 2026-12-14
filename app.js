@@ -226,8 +226,8 @@ const doneCount=b=>b.sents.filter(s=>kt(b,s.sid)).length;
 const sentOf=(b,sid)=>b.sents.find(s=>s.sid===sid);
 function curCh(b){const s=b.pos&&sentOf(b,b.pos);return s?s.ch:(b.chs[0]||{}).n;}
 function isDark(h){const n=parseInt(h.slice(1),16);return((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000<140;}
-function coverHTML(b){if(b.cover.img)return`<div class=cv style="background-image:url(${b.cover.img})"></div>`;return`<div class="cv gen" style="background:${b.cover.color};color:${isDark(b.cover.color)?'#fff':INK}"><span>${esc(b.title)}</span></div>`;}
-function myCover(b){if(!b.my.custom)return`<div class="cv my line"><span class=mt>${esc(b.my.title||b.title)}</span></div>`;if(b.my.img)return`<div class=cv style="background-image:url(${b.my.img})"></div>`;return`<div class="cv my" style="background:${b.my.color};color:${isDark(b.my.color)?'#fff':INK}"><span class=mt>${esc(b.my.title||'제목 없음')}</span></div>`;}
+function coverHTML(b){if(b.cover.img)return`<div class=cv style="background-image:url(${b.cover.img})"></div>`;return`<div class="cv gen" style="background:${b.cover.color};color:${isDark(b.cover.color)?'#fff':INK}"><span>${esc(b.title)}</span><i class=ga>${esc(String(b.author||'').split(/[,&]/)[0].trim().split(/\s+/).pop()||'')}</i></div>`;}
+function myCover(b){if(!b.my.custom)return`<div class="cv my line"><span class=mt>${esc(b.my.title||b.title)}</span><i class=ga>옮긴이</i></div>`;if(b.my.img)return`<div class=cv style="background-image:url(${b.my.img})"></div>`;return`<div class="cv my" style="background:${b.my.color};color:${isDark(b.my.color)?'#fff':INK}"><span class=mt>${esc(b.my.title||'제목 없음')}</span><i class=ga>옮긴이</i></div>`;}
 function toast(m){TO.textContent=m;TO.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>TO.classList.remove('on'),1700);}
 // 본문 그릴 때: 단어·스크랩 위치를 미리 한 번에 표로 (낱말마다 전체 단어장을 뒤지지 않게)
 let UIX=null;function idxFor(b){const u=new Map(),s=new Map();for(const c of S.cards){if(c.bookId!==b.id)continue;c.uses.forEach((x,k)=>{if(x.via)return;for(let i=x.from;i<=x.to;i++)if(!u.has(i))u.set(i,{c,k});});}for(const x of b.scraps)if(!s.has(x.from))s.set(x.from,x);return{b,u,s};}
@@ -311,10 +311,10 @@ function sorted(){return[...S.books].sort(S.sortT?(a,c)=>a.title.localeCompare(c
 const GSVG={back:'<svg width=20 height=20 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.9 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>',note:'<svg width=20 height=20 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.7 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path d="M6 3.5h9l3 3V20.5H6z"/><path d="M9 10h6M9 13.5h6M9 17h3.5"/></svg>',plus:'<svg width=22 height=22 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.9 stroke-linecap=round aria-hidden=true><path d="M12 5v14M5 12h14"/></svg>',more:'<svg width=20 height=20 viewBox="0 0 24 24" fill=currentColor aria-hidden=true><circle cx=6 cy=12 r=1.6 /><circle cx=12 cy=12 r=1.6 /><circle cx=18 cy=12 r=1.6 /></svg>'};
 function langSw(ko,act){return`<div class="lt gpill"><button class="${ko?'':'on'}" data-a=${act} data-l=en>EN</button><button class="${ko?'on':''}" data-a=${act} data-l=ko>한</button></div>`;}
 function vShelf2(){const bs=sorted(),ko=S.shelfLang==='ko';if(S.cf==null||S.cf>=bs.length)S.cf=0;const cur=bs[S.cf];
- return`${SB}<div class="sfw${S.cfMenu?' mopen':''}" id=sfw style="--tint:${cur?tintOf(cur,ko):'#F3F2EF'}">
+ return`${SB}<div class="sfw${S.cfMenu?' mopen':''}${ko?' ko':''}" id=sfw style="--tint:${cur?tintOf(cur,ko):'#F3F2EF'}">
  <div class=sfl>${langSw(ko,'shelfLang')}</div>
  <div class=sfr><button class="gls gme" data-a=me aria-label="나">${FACESVG(34)}</button><button class=gls data-a=goNote aria-label="노트">${GSVG.note}</button></div>
- <div class=sfs id=sfs>${bs.map((b,i)=>`<div class=sfi data-i=${i} data-b=${b.id}>${ko?myCover(b):coverHTML(b)}</div>`).join('')}</div>
+ <div class=sfs id=sfs>${bs.map((b,i)=>`<div class=sfi data-i=${i} data-b=${b.id}><div class="fi${ko?' k':''}"><div class=face>${coverHTML(b)}</div><div class="face b">${myCover(b)}</div></div></div>`).join('')}</div>
  <div class=sft id=sft>${cur?`<div class=t>${esc(ko?(cur.my.title||cur.title):cur.title)}</div><div class=a>${esc(ko?cur.title:cur.author)}</div>`:`<div class=a>${ko?'아직 옮긴 책이 없어요':'빈 곳을 눌러 + 로 첫 책을 넣어 보세요'}</div>`}</div>
  ${ko?'':`<button class="gls sfadd" data-a=goAdd aria-label="책 추가">${GSVG.plus}</button>`}
  </div>`;}
@@ -372,11 +372,16 @@ function vBook2(b,lang){const ko=lang==='ko',d=doneCount(b),has=b.chs.length;
  ${ko?'':`<button class="gls bk2add" data-a=fab aria-label="페이지 추가">${GSVG.plus}</button>`}</div>`;}
 function bk2Bind(){const w=$('.bk2');if(!w)return;const sh=w.querySelector('.bk2sh');
  w.addEventListener('click',e=>{if(e.target.closest('.bk2sh')||e.target.closest('[data-a]'))return;A.back();});
- if(!sh)return;let y0=null,dy=0;const zone=e=>{const r=sh.getBoundingClientRect();return e.clientY-r.top<46&&sh.scrollTop<=0;};
- sh.addEventListener('pointerdown',e=>{if(!zone(e))return;y0=e.clientY;dy=0;sh.style.transition='none';sh.setPointerCapture(e.pointerId);});
- sh.addEventListener('pointermove',e=>{if(y0==null)return;dy=Math.max(0,e.clientY-y0);sh.style.transform=`translateY(${dy}px)`;});
- const end=()=>{if(y0==null)return;y0=null;sh.style.transition='transform .32s cubic-bezier(.2,.8,.2,1)';if(dy>80){sh.style.transform='translateY(100%)';setTimeout(()=>A.back(),220);}else sh.style.transform='';};
- sh.addEventListener('pointerup',end);sh.addEventListener('pointercancel',end);}
+ if(!sh)return;let d=null;
+ const st=(y,head)=>{d={y0:y,head,on:false,dy:0,pts:[]};};
+ const mv=(y,ev)=>{if(!d)return;const dy=y-d.y0;if(!d.on){if(Math.abs(dy)<6)return;if(!(d.head||(dy>0&&sh.scrollTop<=0))){d=null;return;}d.on=true;d.y0=y;sh.style.transition='none';}
+  if(ev&&ev.cancelable)ev.preventDefault();d.dy=Math.max(0,y-d.y0);sh.style.transform=`translateY(${d.dy}px)`;d.pts.push({y,t:Date.now()});if(d.pts.length>5)d.pts.shift();};
+ const en=()=>{const x=d;d=null;if(!x||!x.on)return;const p=x.pts[0],q=x.pts[x.pts.length-1],v=p&&q?(q.y-p.y)/Math.max(1,q.t-p.t):0;sh.style.transition='transform .32s cubic-bezier(.32,.72,0,1)';
+  if(v>0.11||x.dy>90){sh.style.transform='translateY(105%)';setTimeout(()=>A.back(),260);}else sh.style.transform='';};
+ sh.addEventListener('touchstart',e=>st(e.touches[0].clientY,!!e.target.closest('.hdl,.bk2h')||e.touches[0].clientY-sh.getBoundingClientRect().top<40),{passive:true});
+ sh.addEventListener('touchmove',e=>{if(d)mv(e.touches[0].clientY,e);},{passive:false});sh.addEventListener('touchend',en);sh.addEventListener('touchcancel',en);
+ sh.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.target.closest('button'))return;if(!e.target.closest('.hdl,.bk2h'))return;st(e.clientY,true);sh.setPointerCapture(e.pointerId);});
+ sh.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&d)mv(e.clientY);});sh.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')en();});}
 function vBook1(b,lang){const ko=lang==='ko',N=b.sents.length,d=doneCount(b),has=b.chs.length;
  const rows=b.chs.map(ch=>{let prev;if(ko){const s=b.sents.find(x=>x.ch===ch.n&&kt(b,x.sid));prev=s?`<div class="chp k">${esc(kt(b,s.sid))}</div>`:'<div class=chp>아직 안 옮김</div>';}else{const s=b.sents.find(x=>x.ch===ch.n);prev=`<div class=chp>${esc(s?s.text:'')}</div>`;}
   return`<div class=chrow data-a=chOpen data-n=${ch.n}><div class=chn><span>${esc(chLabel(ch))}</span><button class=chedit data-a=chSub data-n=${ch.n} aria-label="소제목 고치기">✎</button></div>${prev}</div>`;}).join('');
@@ -469,11 +474,12 @@ function deckHTML(bs,all){const L=deckList(bs);if(!L.length)return'<div class=em
 function deckLayout(fly){const d=$('#sdeck');if(!d)return;const cs=[...d.querySelectorAll('.sdc')],n=cs.length,rot=S.scRot||0;
  cs.forEach(c=>{const k=+c.dataset.k,r=((k-rot)%n+n)%n,h=hsh(c.dataset.sc);const x=r?((h%17)-8)*2.8:0,y=r*-12+(r?(((h>>4)%13)-6)*1.4:0),a=r?(((h>>8)%11)-5)*1.5:0;
   c.style.zIndex=200-r;c.style.opacity=r>5?0:1;c.style.pointerEvents=r?'none':'';c.style.transform=`translate(${x}px,${y}px) rotate(${a}deg) scale(${1-r*.025})`;c.classList.toggle('top',r===0);});}
-function deckBind(){const d=$('#sdeck');if(!d)return;deckLayout();let x0=null,y0=0,sw=0;
- d.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;});d.addEventListener('pointercancel',()=>{x0=null;});
- d.addEventListener('pointerup',e=>{if(x0==null)return;const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;if(Math.abs(dx)<40||Math.abs(dx)<Math.abs(dy))return;sw=Date.now();
-  const top=d.querySelector('.sdc.top');if(!top)return;top.style.transform=`translate(${dx>0?130:-130}%,-20px) rotate(${dx>0?14:-14}deg)`;top.style.opacity=0;
-  setTimeout(()=>{S.scRot=(S.scRot||0)+1;deckLayout();},300);});
+function deckBind(){const d=$('#sdeck');if(!d)return;deckLayout();let g=null,sw=0;
+ const fly=(dx)=>{const top=d.querySelector('.sdc.top');if(!top)return;sw=Date.now();top.style.transition='transform .35s ease-out,opacity .35s';top.style.transform=`translate(${dx>0?130:-130}%,-20px) rotate(${dx>0?14:-14}deg)`;top.style.opacity=0;setTimeout(()=>{top.style.transition='';S.scRot=(S.scRot||0)+1;deckLayout();},320);};
+ const st=(x,y)=>{g={x,y,h:null};},mv=(x,y,ev)=>{if(!g)return;const dx=x-g.x,dy=y-g.y;if(g.h==null){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;g.h=Math.abs(dx)>Math.abs(dy);}if(!g.h)return;if(ev&&ev.cancelable)ev.preventDefault();const top=d.querySelector('.sdc.top');if(top){top.style.transition='none';top.style.transform=`translate(${dx}px,${dy*.2}px) rotate(${dx/22}deg)`;}g.dx=dx;},
+  en=()=>{const x=g;g=null;if(!x||!x.h)return;const top=d.querySelector('.sdc.top');if(Math.abs(x.dx||0)>50)fly(x.dx);else if(top){top.style.transition='';deckLayout();}sw=Date.now();};
+ d.addEventListener('touchstart',e=>st(e.touches[0].clientX,e.touches[0].clientY),{passive:true});d.addEventListener('touchmove',e=>mv(e.touches[0].clientX,e.touches[0].clientY,e),{passive:false});d.addEventListener('touchend',en);d.addEventListener('touchcancel',en);
+ d.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')st(e.clientX,e.clientY);});d.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')mv(e.clientX,e.clientY);});d.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')en();});
  d.addEventListener('click',e=>{if(Date.now()-sw<400)return;const c=e.target.closest('.sdc.top');if(!c)return;A.goScrap({dataset:{b:c.dataset.b,sc:c.dataset.sc}});});}
 function sentBold(b,s,f,t){let h='';for(let i=s.from;i<=s.to;i++)h+=(i>=f&&i<=t?`<b>${esc(b.toks[i].w)}</b>`:esc(b.toks[i].w))+' ';return h;}
 function memoItems(b,all){return b.sents.filter(s=>(b.notes[s.sid]||'').trim()).map(s=>`<div class="use tap" data-a=goSid data-b=${b.id} data-sid="${s.sid}" data-f=${s.from} data-t=${s.to}><div class=ue>${esc(s.text)}</div><div class=nt>${esc(b.notes[s.sid])}</div>${all?`<div class=mloc>${esc(b.title)}  #${s.ch}</div>`:''}<button class=xdel data-a=xdel data-k=memo data-b=${b.id} data-sid="${s.sid}" aria-label="지우기">×</button></div>`).join('');}
@@ -889,7 +895,7 @@ const A={
  readKo:()=>{const b=book(S.route.b);go({n:'kr',b:b.id,sid:b.pos,top:1});},
  chOpen:t=>{const b=book(S.route.b),s=b.sents.find(x=>x.ch===+t.dataset.n);if(!s)return;b.pos=s.sid;go(S.route.lang==='ko'?(doneCount(b)?{n:'kr',b:b.id,sid:s.sid}:{n:'omWork',b:b.id}):{n:'read',b:b.id,sid:s.sid});},
  fab:()=>{S.ov='fab';renderOv();},
- shelfLang:t=>{const l=t.dataset.l;if((S.shelfLang||'en')===l)return;const s0=UI2&&$('#sfs');if(s0){s0.classList.add('flipout');setTimeout(()=>{setLang(l);render();const s=$('#sfs');if(s){s.classList.add('flipin');setTimeout(()=>s.classList.remove('flipin'),320);}},230);return;}setLang(l);render();const g=$('#shg');if(g){g.classList.add('flipin');setTimeout(()=>g.classList.remove('flipin'),500);}},
+ shelfLang:t=>{const l=t.dataset.l;if((S.shelfLang||'en')===l)return;const w=UI2&&$('#sfw');if(w){setLang(l);const k=l==='ko';w.classList.toggle('ko',k);w.querySelectorAll('.sfi .fi').forEach(f=>f.classList.toggle('k',k));w.querySelectorAll('.sfl [data-l]').forEach(x=>x.classList.toggle('on',x.dataset.l===l));cfLayout();return;}setLang(l);render();const g=$('#shg');if(g){g.classList.add('flipin');setTimeout(()=>g.classList.remove('flipin'),500);}},
  goNote:()=>go({n:'amShelf'}),
  nextCh:t=>{const b=book(S.route.b),n=+t.dataset.n,s=b.sents.find(x=>x.ch===n);if(!s)return;b.pos=s.sid;b.lastOm=s.sid;S.ed=null;S.route={...S.route,ch:n,sid:s.sid};render();const box=$('#rb')||$('#ko');if(box&&S.route.n!=='omWork')box.scrollTop=0;},
  // 지우기: 한 번 누르면 '삭제'로 바뀌고, 한 번 더 누르면 지움
