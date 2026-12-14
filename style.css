@@ -726,3 +726,5 @@ button:active{transform:scale(.97)}
 #ph.ui2 :is(.cta,.bkp,.fab,.edfab,.hmemo.on,.pl.on,.sbtn.on,.done)>.gglow{background:radial-gradient(circle 46px at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.3),rgba(255,255,255,0))}
 /* 영/옮/한 바꿀 때: 머리줄·바는 그대로, 본문만 살짝 */
 #screen.menter :is(.rw,.en,.ko,.posts){animation:fadeIn 140ms ease-out}
+/* 서재 표지 그림자: 책 상세처럼 또렷하게 (전체 표지 그림자 규칙에 묻히지 않게) */
+#ph.ui2 .sfi .face .cv{box-shadow:0 2px 4px rgba(0,0,0,.08),0 30px 60px rgba(30,24,16,.22),inset -6px 0 0 rgba(0,0,0,.06)}
