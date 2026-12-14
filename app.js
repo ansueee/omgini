@@ -315,7 +315,7 @@ function vShelf2(){const bs=sorted(),ko=S.shelfLang==='ko';if(S.cf==null||S.cf>=
  <div class=sfl>${langSw(ko,'shelfLang')}</div>
  <div class=sfr><button class="gls gme" data-a=me aria-label="나">${FACESVG(34)}</button><button class=gls data-a=goNote aria-label="노트">${GSVG.note}</button></div>
  <div class=sfs id=sfs>${bs.map((b,i)=>`<div class=sfi data-i=${i} data-b=${b.id}><div class="fi${ko?' k':''}"><div class=face>${coverHTML(b)}</div><div class="face b">${myCover(b)}</div></div></div>`).join('')}</div>
- <div class=sft id=sft>${cur?`<div class=t>${esc(ko?(cur.my.title||cur.title):cur.title)}</div><div class=a>${esc(ko?cur.title:cur.author)}</div>`:`<div class=a>${ko?'아직 옮긴 책이 없어요':'빈 곳을 눌러 + 로 첫 책을 넣어 보세요'}</div>`}</div>
+ <div class=sft id=sft>${cur?`<div class=t>${esc(ko?(cur.my.title||cur.title):cur.title)}</div><div class=a>${esc(ko?cur.title:cur.author)}</div>`:`<div class=a>${ko?'아직 옮긴 책이 없어요':'아직 책이 없어요'}</div>`}</div>
  ${ko?'':`<button class="gls sfadd" data-a=goAdd aria-label="책 추가">${GSVG.plus}</button>`}
  </div>`;}
 function cfLayout(){const w=$('#sfw');if(!w)return;const bs=sorted(),ko=S.shelfLang==='ko',i0=S.cf||0;
@@ -342,7 +342,7 @@ let F;const resetF=()=>F={tab:'info',gq:'',gres:null,q:'',res:null,mode:'gen',im
 function vAdd(){const prev=F.img?`<div class=cv style="background-image:url(${F.img})"></div>`:F.mode==='album'?`<div class="cv dash" data-a=pickCover>앨범에서 선택</div>`:`<div class="cv gen ${F.mode==='gen'?'dash':''}" style="background:${F.mode==='gen'?'#fff':F.color};color:${F.mode!=='gen'&&isDark(F.color)?'#fff':INK}"><span id=cvt>${esc(F.title||'제목을 입력하세요')}</span></div>`;
  const atabs=`<div class="seg addseg"><button class="${F.tab==='info'?'on':''}" data-a=addTab data-t=info>책 정보 검색</button><button class="${F.tab==='classic'?'on':''}" data-a=addTab data-t=classic>고전 원서 불러오기</button></div>`;
  if(F.tab==='classic')return`${SB}<div class=hd><button class=ib data-a=back>‹</button><div class=t>새 책 등록</div><span class=ib></span></div>${atabs}<div class=body>
- <div class=fnote style="margin:0 0 12px">저작권이 끝난 고전(프로젝트 구텐베르크)은 <b>본문까지 통째로</b> 불러와.</div>
+ 
  <div class=srow><input class=in id=gq placeholder="제목이나 작가" value="${esc(F.gq)}" enterkeyhint=search><button class="sbtn on" data-a=gsearch>검색</button></div>
  ${F.gloading?`<div class=oload><span class=spin></span>${esc(F.gloading)}</div>`:''}
  ${F.gres?(F.gres.length?`<div class=res>${F.gres.map((x,i)=>`<div class=ri data-a=gpick data-i=${i}><div class=rc style="background:#e9e5df;${x.img?`background-image:url(${x.img});background-size:cover;background-position:center`:''}"></div><div><div class=rt>${esc(x.title)}</div><div class=ra>${esc(x.author)}</div></div></div>`).join('')}</div>`:'<div class=ri0>찾는 고전이 없어요. 영어 제목으로 다시 찾아보세요.</div>'):''}
@@ -367,7 +367,7 @@ function vBook2(b,lang){const ko=lang==='ko',d=doneCount(b),has=b.chs.length;
  <div class=flip2><div class="fi${ko?' k':''}" id=fi><div class=face>${coverHTML(b)}</div><div class="face b">${myCover(b)}</div></div></div>
  <div class=bk2sh><div class=hdl></div>
  <div class=bk2h><div class=bk2t><div class=btit>${esc(ko?(b.my.title||b.title):b.title)}</div><div class=bsub>${ko?esc(b.title):`${esc(b.author)}${b.pub?' · '+esc(b.pub):''}`}</div></div>${langSw(ko,'lang')}</div>
- ${!has?`<div class=empty>${ko?'EN에서 페이지를 먼저 등록해 주세요.':'아직 등록한 페이지가 없어요.<br>+를 눌러 첫 페이지를 찍어 보세요.'}</div>`:`<div class=bkcta>${p}</div><div class=chlist>${bookRows(b,ko)}${gutMore(b)}</div>`}
+ ${!has?`<div class=empty>${ko?'EN에서 페이지를 먼저 등록해 주세요.':'아직 등록한 페이지가 없어요.'}</div>`:`<div class=bkcta>${p}</div><div class=chlist>${bookRows(b,ko)}${gutMore(b)}</div>`}
  <div style=height:90px></div></div>
  ${ko?'':`<button class="gls bk2add" data-a=fab aria-label="페이지 추가">${GSVG.plus}</button>`}</div>`;}
 function bk2Bind(){const w=$('.bk2');if(!w)return;const sh=w.querySelector('.bk2sh');
@@ -397,7 +397,7 @@ function vBook1(b,lang){const ko=lang==='ko',N=b.sents.length,d=doneCount(b),has
  return`${SB}<div class=hd2><button class=ib data-a=back>‹</button><span class=sp></span><div class=lt><button class="${ko?'':'on'}" data-a=lang data-l=en>EN</button><button class="${ko?'on':''}" data-a=lang data-l=ko>한</button></div><button class=ib data-a=info>⋯</button></div>
  <div class=body><div class=flip><div class="fi${ko?' k':''}" id=fi><div class=face>${coverHTML(b)}</div><div class="face b">${myCover(b)}</div></div></div>
  <div class=btit>${esc(ko?(b.my.title||b.title):b.title)}</div><div class=bsub>${ko?`<span class=byme title="옮긴 이">${FACESVG(18)}</span>원서 ${esc(b.title)}`:`${esc(b.author)}${b.pub?' · '+esc(b.pub):''}`}</div>
- ${!has?`<div class=empty>${ko?'EN에서 페이지를 먼저 등록해 주세요.':'아직 등록한 페이지가 없어요.<br>+를 눌러 첫 페이지를 찍어 보세요.'}</div>`:ko?(d?`<button class=cta data-a=readKo>이어 읽기 · #${curCh(b)}</button>`:`<button class=cta data-a=goOm>옮기기 시작</button>`):`<button class=cta data-a=read>${b.pos?`이어 읽기 · #${curCh(b)}`:'읽기 시작'}</button>`}
+ ${!has?`<div class=empty>${ko?'EN에서 페이지를 먼저 등록해 주세요.':'아직 등록한 페이지가 없어요.'}</div>`:ko?(d?`<button class=cta data-a=readKo>이어 읽기 · #${curCh(b)}</button>`:`<button class=cta data-a=goOm>옮기기 시작</button>`):`<button class=cta data-a=read>${b.pos?`이어 읽기 · #${curCh(b)}`:'읽기 시작'}</button>`}
  ${has?`<div class=chlist>${rows}${gutMore(b)}</div>`:''}<div style=height:80px></div>
  </div>${ko?'':'<button class=fab data-a=fab>+</button>'}`;}
 
@@ -457,7 +457,7 @@ function koHTML(b){let h='',placed=false;
 function scC(sc){const b=S.books.find(x=>x.scraps&&x.scraps.includes(sc));if(!b||!b.scol||!b.scol.length)return sc.color;return b.scol[b.scraps.indexOf(sc)%b.scol.length];}
 function scrapSq(b,sid){const sc=b.scraps.find(x=>b.toks[x.from].sid===sid);return sc?`<i class=sq style="background:${scC(sc)}"></i>`:'';}
 function kbdHTML(){const r=a=>`<div class=krow>${a}</div>`,k=s=>s.split('').map(c=>`<div class=kk>${c}</div>`).join('');
- return`<div class=kbd><div class=kcap>키보드를 눌러서 직접 써 볼 수 있어요</div>${r(k('ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ'))}${r(k('ㅁㄴㅇㄹㅎㅗㅓㅏㅣ'))}${r('<div class="kk f" data-k=shift>⇧</div>'+k('ㅋㅌㅊㅍㅠㅜㅡ')+'<div class="kk f" data-k=bs>⌫</div>')}${r('<div class="kk f">123</div><div class="kk f">☺</div><div class="kk sp2" data-k=sp>스페이스</div><div class="kk rt" data-k=en>↵</div>')}</div>`;}
+ return`<div class=kbd>${r(k('ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ'))}${r(k('ㅁㄴㅇㄹㅎㅗㅓㅏㅣ'))}${r('<div class="kk f" data-k=shift>⇧</div>'+k('ㅋㅌㅊㅍㅠㅜㅡ')+'<div class="kk f" data-k=bs>⌫</div>')}${r('<div class="kk f">123</div><div class="kk f">☺</div><div class="kk sp2" data-k=sp>스페이스</div><div class="kk rt" data-k=en>↵</div>')}</div>`;}
 function vOm(b){const ing=!!S.ed;
  return`${SB}${hdr(b,'om')}${postsHTML(b)}<div class="en${ing?' ing':''}${b.toks.length>8000?' long':''}" id=en>${enHTML(b,true)}<div style=height:70%></div></div><div class=ko id=ko>${koHTML(b)}<div style=height:50%></div></div>
  ${ing?(COARSE?'':`<button class="edsrch${COARSE?'':' k'}" data-a=kpOpen aria-label="사전 찾기"><svg width=18 height=18 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round><circle cx=11 cy=11 r=6.5 /><path d="m16 16 4.5 4.5"/></svg></button><button class="edfab${COARSE?'':' k'}" data-a=edDone>완료</button>${kbdHTML()}`):barHTML(b,'om')}`;}
@@ -479,7 +479,7 @@ const scrapRow=(b,sc,all=true)=>`<div class=scr data-a=goScrap data-b=${b.id} da
 function deckList(bs){return bs.flatMap(b=>[...b.scraps].sort((x,y)=>x.from-y.from).map(sc=>({b,sc})));}
 function hsh(s){let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return h;}
 function deckHTML(bs,all){const L=deckList(bs);if(!L.length)return'<div class=empty>아직 스크랩이 없어요.</div>';S.scRot=(S.scRot||0)%L.length;
- return`<div class=sdeck id=sdeck>${L.map(({b,sc},k)=>{const col=scC(sc),dk=isDark(col);return`<div class=sdc data-k=${k} data-b=${b.id} data-sc=${sc.id} style="background:${col};color:${dk?'#f7f3ec':'#1d1b18'}"><div class=sdl>${esc(b.title)} · #${sc.ch}</div><div class=sdt>${esc(sc.text)}</div></div>`;}).join('')}</div><div class=sdhint>${L.length}장 · 옆으로 밀면 다음 장</div>`;}
+ return`<div class=sdeck id=sdeck>${L.map(({b,sc},k)=>{const col=scC(sc),dk=isDark(col);return`<div class=sdc data-k=${k} data-b=${b.id} data-sc=${sc.id} style="background:${col};color:${dk?'#f7f3ec':'#1d1b18'}"><div class=sdl>${esc(b.title)} · #${sc.ch}</div><div class=sdt>${esc(sc.text)}</div></div>`;}).join('')}</div>`;}
 function deckLayout(fly){const d=$('#sdeck');if(!d)return;const cs=[...d.querySelectorAll('.sdc')],n=cs.length,rot=S.scRot||0;
  cs.forEach(c=>{const k=+c.dataset.k,r=((k-rot)%n+n)%n,h=hsh(c.dataset.sc);const x=r?((h%17)-8)*2.8:0,y=r*-12+(r?(((h>>4)%13)-6)*1.4:0),a=r?(((h>>8)%11)-5)*1.5:0;
   c.style.zIndex=200-r;c.style.opacity=r>5?0:1;c.style.pointerEvents=r?'none':'';c.style.transform=`translate(${x}px,${y}px) rotate(${a}deg) scale(${1-r*.025})`;c.classList.toggle('top',r===0);});}
@@ -525,7 +525,7 @@ function vQuizHub(bs){const P=qPools(bs);
    :`<div class=srow style="margin-top:14px"><input class=in id=qin placeholder="여기에 쓰기" autocapitalize=off autocomplete=off spellcheck=false enterkeyhint=done><button class="sbtn on" data-a=qchk>확인</button></div><button class=lnk data-a=qskip style="margin-top:8px">모르겠어요 · 정답 보기</button>`}`;}
  if(Q.mode==='back'){const{b,s}=it;return qHead('내 한글 문장 → 원문은?',Q.i,n)+`<div class="qs ko">${esc(b.ko[s.sid])}</div>`
    +(done?`<div class=qres><div class=qen>${esc(s.text)}</div><button class=lnk data-a=qsay data-r=0.9>🔊 원문 듣기</button><div class=qself><button class=qb data-a=qself data-v=1>떠올렸어요</button><button class=qb data-a=qself data-v=0>못 떠올렸어요</button></div></div>`
-   :`<div class=fnote style="margin:12px 0">머릿속으로(또는 소리 내서) 영어로 말해 보고 확인해 보세요</div><button class=cta data-a=qskip>원문 보기</button>`);}
+   :`<button class=cta data-a=qskip>원문 보기</button>`);}
  if(Q.mode==='scene'){const{c,u}=it,b=book(c.bookId),s=sentOf(b,u.sid),si=b.sents.indexOf(s),N=b.sents.length;
   const others=[7,15,23,31].map(d=>b.sents[(si+d)%N]).filter(x=>x&&x.sid!==s.sid&&x.text.split(' ').length>4).slice(0,2);
   const opts=[s,...others].map((x,k)=>[(k*5+Q.i*3)%7,x]).sort((a,z)=>a[0]-z[0]).map(x=>x[1]);
@@ -543,7 +543,7 @@ function vQuizHub(bs){const P=qPools(bs);
 function qCur(){const bs=amBooks(),P=qPools(bs),L=P[Q.mode]||[];return L.length?L[qMix(L.length,Q.i)]:null;}
 function qSent(){const it=qCur();if(!it)return'';if(it.s)return it.s.text;const b=book(it.c.bookId);return sentOf(b,it.u.sid).text;}
 function qNuance(bs){const qs=[];S.cards.filter(c=>bs.some(b=>b.id===c.bookId)).forEach(c=>c.uses.forEach(u=>qs.push({c,u})));
- if(!qs.length)return'<div class=empty>단어를 저장하면 뉘앙스 퀴즈가 생겨.</div>';
+ if(!qs.length)return'<div class=empty>아직 문제가 없어요.</div>';
  const{c,u}=qs[Q.i%qs.length],b=book(c.bookId),s=sentOf(b,u.sid);let txt='';
  for(let i=s.from;i<=s.to;i++){if(i===u.from){txt+=`<span class=blank>${Q.ans!=null?esc(u.form):'　　　　'}</span> `;i=u.to;continue;}txt+=esc(b.toks[i].w)+' ';}
  const fit=e=>{const m=u.form.match(/^([^A-Za-z]*)(.*?)([^A-Za-z]*)$/),w=m[2];let x=w.length>1&&w===w.toUpperCase()?e.toUpperCase():/^[A-Z]/.test(w)?e[0].toUpperCase()+e.slice(1):e;return m[1]+x+m[3];};
@@ -551,12 +551,11 @@ function qNuance(bs){const qs=[];S.cards.filter(c=>bs.some(b=>b.id===c.bookId)).
  const ord=opts.map((o,k)=>[((k+1)*7+Q.i*5)%11,o]).sort((a,z)=>a[0]-z[0]).map(x=>x[1]);
  let res='';if(Q.ans!=null){const pk=ord[Q.ans];res=pk.ok?`<div class=qres><b>맞아요, 원문 그대로예요.</b><br>${al.map(a=>`· ${esc(a.e)}였다면… ${esc(a.n)}`).join('<br>')}</div>`:`<div class=qres><b>원문은 ${esc(u.form)}</b><br>${esc(pk.e)}였다면… ${esc(pk.n)}</div>`;}
  return`<div class=qh><span>${esc(b.title)} · 원문에 있던 표현은?</span><span>${Q.i%qs.length+1} / ${qs.length}</span></div><div class=qs>${txt}</div>
- <div class=qo>${ord.map((o,k)=>`<button class="qb ${Q.ans!=null?(o.ok?'ok':k===Q.ans?'no':''):''}" data-a=qa data-k=${k}>${esc(o.e.replace(/^[^A-Za-z]+|[^A-Za-z]+$/g,''))}</button>`).join('')}</div>${res}${Q.ans!=null?'<button class=cta data-a=qn>다음 문제</button>':''}
- <div class=fnote style="margin-top:14px">보기·뉘앙스 설명은 한 번 만들면 저장돼요</div>`;}
+ <div class=qo>${ord.map((o,k)=>`<button class="qb ${Q.ans!=null?(o.ok?'ok':k===Q.ans?'no':''):''}" data-a=qa data-k=${k}>${esc(o.e.replace(/^[^A-Za-z]+|[^A-Za-z]+$/g,''))}</button>`).join('')}</div>${res}${Q.ans!=null?'<button class=cta data-a=qn>다음 문제</button>':''}`;}
 function vAm(){const bs=amBooks(),all=AM.bk==='all';let body;
- if(AM.seg==='w'){const cs=S.cards.filter(c=>bs.some(b=>b.id===c.bookId));body=cs.length?cs.map(c=>`<div class=wr data-a=card data-c=${c.id}><button class=xdel data-a=xdel data-k=card data-id=${c.id} aria-label="지우기">×</button><span class=wl>${esc(c.lemma)}</span> <span class=wp>${c.pos}</span><div class="wg wsent">${(()=>{const u=c.uses[0],bb=book(c.bookId),st=u&&sentOf(bb,u.sid);return st?sentBold(bb,st,u.from,u.to):esc(c.gloss);})()}</div>${all?`<span class=wn>${esc(book(c.bookId).title)}</span>`:''}</div>`).join(''):'<div class=empty>엶에서 단어를 골라 ☆ 하면 여기 쌓여.</div>';}
+ if(AM.seg==='w'){const cs=S.cards.filter(c=>bs.some(b=>b.id===c.bookId));body=cs.length?cs.map(c=>`<div class=wr data-a=card data-c=${c.id}><button class=xdel data-a=xdel data-k=card data-id=${c.id} aria-label="지우기">×</button><span class=wl>${esc(c.lemma)}</span> <span class=wp>${c.pos}</span><div class="wg wsent">${(()=>{const u=c.uses[0],bb=book(c.bookId),st=u&&sentOf(bb,u.sid);return st?sentBold(bb,st,u.from,u.to):esc(c.gloss);})()}</div>${all?`<span class=wn>${esc(book(c.bookId).title)}</span>`:''}</div>`).join(''):'<div class=empty>아직 단어가 없어요.</div>';}
  else if(AM.seg==='s')body=UI2?deckHTML(bs,all):(bs.flatMap(b=>b.scraps.map(sc=>scrapRow(b,sc,all))).join('')||'<div class=empty>아직 스크랩이 없어요.</div>');
- else if(AM.seg==='m')body=bs.map(b=>memoItems(b,all)).join('')||'<div class=empty>엶에서 memo를 열고 문장을 누르면 여기 모여.<br>뜻은 단어장, 생각은 메모.</div>';
+ else if(AM.seg==='m')body=bs.map(b=>memoItems(b,all)).join('')||'<div class=empty>아직 메모가 없어요.</div>';
  else body=vQuiz(bs);
  return`${SB}<div class=shd><button class=ib data-a=goShelf aria-label="서재">‹</button><div class=logo>${FACE(52)}</div><span></span></div><div class=seg>${[['w','단어'],['s','스크랩'],['m','메모'],['q','퀴즈']].map(([k,l])=>`<button class="${AM.seg===k?'on':''}" data-a=amSeg data-s=${k}>${l}</button>`).join('')}</div>
  <div class=brail><button class="bri ${AM.bk==='all'?'on':''}" data-a=amBk data-k=all><span class="bth all">전체</span><span class=bl>모든 책</span></button>${S.books.map(b=>`<button class="bri ${AM.bk===b.id?'on':''}" data-a=amBk data-k=${b.id}><span class=bth>${b.cover.img?`<i style="background-image:url(${b.cover.img})"></i>`:`<i style="background:${b.cover.color}"></i>`}</span><span class=bl>${esc(b.title)}</span></button>`).join('')}</div>
@@ -625,7 +624,7 @@ function renderOv(){kpMode();const r=S.route,b=r.b?book(r.b):null;let h='';
   <div class=fl>표지</div><div class=sw>${CV.map(c=>`<button class="swc ${(ko?b.my.color:b.cover.color)===c&&!(ko?b.my.img:b.cover.img)?'on':''}" style="background:${c}" data-a=setCov data-c="${c}"></button>`).join('')}<button class=pl data-a=infoAlbum style="padding:5px 12px;font-size:12px">앨범에서 선택</button></div>
   ${ko?`<div class=fl>제목</div><input class=in data-g=title value="${esc(b.my.title)}" placeholder="${esc(b.title)}"><div class=fl>옮긴이</div><input class=in data-g=tr value="${esc(b.my.tr)}">`:`<div class=fl>제목</div><input class=in data-g=title value="${esc(b.title)}"><div class=fl>저자</div><input class=in data-g=author value="${esc(b.author)}"><div class=fl>출판사</div><input class=in data-g=pub value="${esc(b.pub)}">`}
   <button class=cta data-a=closeOvR>완료</button></div>`;}
- else if(S.ov==='crop')h=`<div class=scrim data-a=cropOk></div><div class=crop><div class=dtitle>표지에 보일 부분</div><div class=cfr id=cfr><img id=cimg src="${S.crop.u}" draggable=false alt=""></div><div class=czr><span>−</span><input type=range id=czoom min=1 max=4 step=.01 value="${S.crop.z}"><span>+</span></div><div class=fnote>끌어서 옮기고, 두 손가락으로 벌려 확대해요<br>움직이는 대로 바로 표지에 들어가요</div><button class=cclose data-a=cropOk>닫기</button></div>`;
+ else if(S.ov==='crop')h=`<div class=scrim data-a=cropOk></div><div class=crop><div class=dtitle>표지에 보일 부분</div><div class=cfr id=cfr><img id=cimg src="${S.crop.u}" draggable=false alt=""></div><div class=czr><span>−</span><input type=range id=czoom min=1 max=4 step=.01 value="${S.crop.z}"><span>+</span></div><button class=cclose data-a=cropOk>닫기</button></div>`;
  else if(S.ov==='kpanel')h=vKpan();
  else if(S.ov==='krsheet')h=vKrSheet();
  else if(S.ov==='delc'){const nc=S.cards.filter(c=>c.bookId===b.id).length,ns=b.scraps.length,nm=Object.values(b.notes).filter(x=>(x||'').trim()).length;
