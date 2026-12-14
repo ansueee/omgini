@@ -339,7 +339,7 @@ function vOmShelf(){S.shelfLang='ko';return vShelf();}
 
 // ---------- 새 책 등록 ----------
 let F;const resetF=()=>F={tab:'info',gq:'',gres:null,q:'',res:null,mode:'gen',img:null,color:'#e9e5df',title:'',author:'',pub:''};resetF();
-function vAdd(){const prev=F.img?`<div class=cv style="background-image:url(${F.img})"></div>`:F.mode==='album'?`<div class="cv dash" data-a=pickCover>앨범에서 선택</div>`:`<div class="cv gen ${F.mode==='gen'?'dash':''}" style="background:${F.mode==='gen'?'#fff':F.color};color:${F.mode!=='gen'&&isDark(F.color)?'#fff':INK}"><span id=cvt>${esc(F.title||'제목을 입력하세요')}</span></div>`;
+function vAdd(){const prev=F.img?`<div class=cv style="background-image:url(${F.img})"></div>`:F.mode==='album'?`<div class="cv dash" data-a=pickCover>앨범에서 선택</div>`:`<div class="cv gen ${F.mode==='gen'?'dash':''}" style="background:${F.mode==='gen'?'#fff':F.color};color:${F.mode!=='gen'&&isDark(F.color)?'#fff':INK}"><span id=cvt>${esc(F.title)}</span></div>`;
  const atabs=`<div class="seg addseg"><button class="${F.tab==='info'?'on':''}" data-a=addTab data-t=info>책 정보 검색</button><button class="${F.tab==='classic'?'on':''}" data-a=addTab data-t=classic>고전 원서 불러오기</button></div>`;
  if(F.tab==='classic')return`${SB}<div class=hd><button class=ib data-a=back>‹</button><div class=t>새 책 등록</div><span class=ib></span></div>${atabs}<div class=body>
  
@@ -1113,7 +1113,7 @@ PH.addEventListener('keydown',e=>{if(e.target.id==='q'&&e.key==='Enter'&&!e.isCo
 PH.addEventListener('mousedown',e=>{if(e.target.closest('.edsrch,.kpan button'))e.preventDefault();});
 PH.addEventListener('input',e=>{const t=e.target;
  if(t.id==='q'){F.q=t.value;const sb=$('.sbtn');if(sb)sb.classList.toggle('on',!!t.value);}
- if(t.dataset.f){F[t.dataset.f]=t.value;if(t.dataset.f==='title'&&$('#cvt'))$('#cvt').textContent=t.value||'제목을 입력하세요';}
+ if(t.dataset.f){F[t.dataset.f]=t.value;if(t.dataset.f==='title'&&$('#cvt'))$('#cvt').textContent=t.value;}
  if(t.dataset.g){const b=book(S.route.b),ko=S.route.lang==='ko';(ko?b.my:b)[t.dataset.g]=t.value;$('#dprev').innerHTML=ko?myCover(b):coverHTML(b);}
  if(t.classList.contains('umemo'))book(t.dataset.b).notes[t.dataset.sid]=t.value;});
 OV.addEventListener('pointerdown',e=>{if(e.target.closest('.bub'))S.bubPress=true;
