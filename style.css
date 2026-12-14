@@ -689,11 +689,42 @@ button:active{transform:scale(.97)}
 /* 서재·책 상세의 유리 버튼: 블러로 배경을 따로 읽지 않고 그대로 비쳐 보이게 → 배경색과 함께 바뀜 */
 #ph.ui2 .sfw .gls,#ph.ui2 .sfw .gpill,#ph.ui2 .bk2top .gls,#ph.ui2 .bk2add{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.32)}
 
-/* 한/영·탭 토글 손잡이 */
-#ph.ui2 .seg,#ph.ui2 .gpill.lt{position:relative}
-#ph.ui2 .seg>.sk,#ph.ui2 .gpill.lt>.sk{position:absolute;left:0;top:0;border-radius:999px;background:rgba(27,26,24,.86);border:1px solid transparent;box-sizing:border-box;pointer-events:none;z-index:0;transform-origin:center;will-change:transform,width}
-#ph.ui2 .seg button,#ph.ui2 .gpill.lt button{position:relative;z-index:1}
-#ph.ui2 .seg button.on,#ph.ui2 .gpill.lt button.on{background:transparent!important;color:#fff;transition:color .16s ease .3s}
-#ph.ui2 .seg button:not(.on),#ph.ui2 .gpill.lt button:not(.on){transition:color .12s ease}
-#ph.ui2 .skm button.on{color:#2b2925!important}
-#ph.ui2 .seg button.on,#ph.ui2 .gpill.lt button.on{transition:color .14s ease}
+/* ===== iOS 26 리퀴드 글래스 ===== */
+/* 아래 잘림: 홈 화면 앱에서 몸통도 실제 화면 높이로 */
+@media(max-width:430px){body{bottom:auto;height:var(--apph,100%)}}
+/* 유리 재질: 덜 뿌옇고 더 맑게, 테두리 대신 빛 받는 가장자리(위·왼쪽 밝게, 아래·오른쪽 은은하게) */
+#ph.ui2{--lg-rim:inset 1px 1.5px .5px rgba(255,255,255,.95),inset -1px -1.5px .5px rgba(255,255,255,.5),inset 0 0 14px rgba(255,255,255,.22);--lg-drop:0 8px 24px rgba(20,16,10,.10),0 1px 3px rgba(20,16,10,.06)}
+#ph.ui2 .gls,#ph.ui2 .gpill,#ph.ui2 .mode,#ph.ui2 .seg,#ph.ui2 .hd2 .ib,#ph.ui2 .hd2 .hmemo,#ph.ui2 .hd .ib[data-a=back],#ph.ui2 .shd .ib[data-a=goShelf],#ph.ui2 .pl,#ph.ui2 .sbtn,#ph.ui2 .bk2add{border-color:transparent;box-shadow:var(--lg-rim),var(--lg-drop)}
+#ph.ui2 .mode,#ph.ui2 .seg,#ph.ui2 .hd2 .ib,#ph.ui2 .hd2 .hmemo,#ph.ui2 .hd .ib[data-a=back],#ph.ui2 .shd .ib[data-a=goShelf]{background-color:rgba(255,255,255,.22);-webkit-backdrop-filter:blur(7px) saturate(190%) brightness(1.05);backdrop-filter:blur(7px) saturate(190%) brightness(1.05)}
+#ph.ui2 .hd2 .hmemo.on,#ph.ui2 .pl.on,#ph.ui2 .sbtn.on{box-shadow:inset 0 1px .5px rgba(255,255,255,.35),var(--lg-drop)}
+#ph.ui2 .sheet,#ph.ui2 .menu,#ph.ui2 .kpan,#ph.ui2 .dlg,#ph.ui2 .bk2sh,#ph.ui2 .mpane{border-color:transparent;box-shadow:inset 1px 1.5px .5px rgba(255,255,255,.95),inset -1px 0 .5px rgba(255,255,255,.5),0 -6px 36px rgba(20,16,10,.12)}
+
+/* 아래 영/옮/한: 본문 위에 떠 있는 유리 캡슐 (본문이 그 밑으로 지나가 비침) */
+#ph.ui2 .bar{position:absolute;left:0;right:0;bottom:0;z-index:8;padding:0 20px calc(12px + env(safe-area-inset-bottom));pointer-events:none}
+#ph.ui2 .bar .mode,#ph.ui2 .bar .pidx{pointer-events:auto}
+#ph.ui2 .bar .pidx{text-shadow:0 0 8px rgba(255,255,255,.9)}
+#ph.ui2 .rw{margin-bottom:calc(6px + env(safe-area-inset-bottom)*.5)}
+#ph.ui2 .mode{padding:4px;gap:0;border-radius:999px}
+#ph.ui2 .mode button{width:62px;height:44px;border-radius:999px;font-size:14px;font-weight:600}
+/* 스크롤 가장자리: 바 밑으로 들어가는 글이 부드럽게 흐려짐 (iOS 26 scroll edge) */
+#ph.ui2 .rd{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 120px),rgba(0,0,0,.18) calc(100% - 20px));mask-image:linear-gradient(to bottom,#000 calc(100% - 120px),rgba(0,0,0,.18) calc(100% - 20px))}
+#ph.ui2 .ko{-webkit-mask-image:linear-gradient(to bottom,transparent 0,transparent 4px,#000 26px,#000 calc(100% - 110px),rgba(0,0,0,.18) calc(100% - 14px));mask-image:linear-gradient(to bottom,transparent 0,transparent 4px,#000 26px,#000 calc(100% - 110px),rgba(0,0,0,.18) calc(100% - 14px))}
+#ph.ui2.kbup .ko{-webkit-mask-image:linear-gradient(to bottom,transparent 0,transparent 4px,#000 26px);mask-image:linear-gradient(to bottom,transparent 0,transparent 4px,#000 26px)}
+
+/* 세그먼트 캡슐: 쉬면 진한 알약, 누르거나 움직이면 맑은 유리 렌즈로 들림 */
+#ph.ui2 .seg,#ph.ui2 .gpill.lt,#ph.ui2 .mode{position:relative;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+#ph.ui2 .sk{position:absolute;left:0;top:0;pointer-events:none;z-index:0;will-change:transform}
+#ph.ui2 .skb{position:absolute;inset:0;border-radius:999px;will-change:transform}
+#ph.ui2 .skf{position:absolute;inset:0;border-radius:inherit;background:rgba(27,26,24,.86);box-shadow:inset 0 1px .5px rgba(255,255,255,.28)}
+#ph.ui2 .skg{position:absolute;inset:0;border-radius:inherit;opacity:0;background:rgba(255,255,255,.12);-webkit-backdrop-filter:saturate(1.8) brightness(1.08);backdrop-filter:saturate(1.8) brightness(1.08);box-shadow:inset 1.5px 2px 1px rgba(255,255,255,.95),inset -1.5px -2px 1px rgba(255,255,255,.6),inset 0 -6px 10px rgba(0,0,0,.08),inset 0 0 0 .5px rgba(255,255,255,.7),0 8px 20px rgba(20,16,10,.18)}
+#ph.ui2 .seg>button,#ph.ui2 .gpill.lt>button,#ph.ui2 .mode>button{position:relative;z-index:1;background:transparent!important;box-shadow:none!important;transition:color .18s ease,scale .32s cubic-bezier(.3,1.5,.5,1)}
+#ph.ui2 .seg>button.on,#ph.ui2 .gpill.lt>button.on,#ph.ui2 .mode>button.on{color:#fff}
+#ph.ui2 .lift>button.on{color:#2b2925!important}
+#ph.ui2 :is(.seg,.gpill.lt,.mode)>button.mag{scale:1.14}
+
+/* 유리 버튼 누름 빛 */
+#ph.ui2 .gglow{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle 46px at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.62),rgba(255,255,255,0));opacity:0;transition:opacity .35s ease;z-index:2}
+#ph.ui2 .gpr>.gglow{opacity:1;transition-duration:.08s}
+#ph.ui2 :is(.cta,.bkp,.fab,.edfab,.hmemo.on,.pl.on,.sbtn.on,.done)>.gglow{background:radial-gradient(circle 46px at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.3),rgba(255,255,255,0))}
+/* 영/옮/한 바꿀 때: 머리줄·바는 그대로, 본문만 살짝 */
+#screen.menter :is(.rw,.en,.ko,.posts){animation:fadeIn 140ms ease-out}
