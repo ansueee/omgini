@@ -728,3 +728,8 @@ button:active{transform:scale(.97)}
 #screen.menter :is(.rw,.en,.ko,.posts){animation:fadeIn 140ms ease-out}
 /* 서재 표지 그림자: 책 상세처럼 또렷하게 (전체 표지 그림자 규칙에 묻히지 않게) */
 #ph.ui2 .sfi .face .cv{box-shadow:0 2px 4px rgba(0,0,0,.08),0 30px 60px rgba(30,24,16,.22),inset -6px 0 0 rgba(0,0,0,.06)}
+/* 아이폰이 글 많은 블록의 글자를 제멋대로 키우는 자동 확대 끄기 (시트를 올리면 글자 크기가 바뀌던 것) */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* 머리줄 ⋯: 글자 대신 아이콘으로 → memo·뒤로 버튼과 정확히 같은 높이 가운데 */
+#ph.ui2 .hd2 .ib:is([data-a=rmenu],[data-a=bgMenu],[data-a=info]){font-size:0;color:transparent;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%231b1a18'%3E%3Ccircle cx='6' cy='12' r='1.7'/%3E%3Ccircle cx='12' cy='12' r='1.7'/%3E%3Ccircle cx='18' cy='12' r='1.7'/%3E%3C/svg%3E");background-position:center;background-size:20px;background-repeat:no-repeat}
+#ph.ui2 .hd2 .hmemo{display:inline-flex;align-items:center;justify-content:center;line-height:1}
